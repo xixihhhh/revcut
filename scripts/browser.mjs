@@ -78,6 +78,7 @@ try {
     assert.equal(await page.locator('#webview').isVisible(), w === 390);
     if (w === 390) await page.click('#dismiss');
     assert.equal(await page.locator('.issue').count(), 4);
+    assert.equal(await page.locator('.wave.uncertain').count(), 6);
     assert.equal(
       await page
         .locator('.discount .clipName')
@@ -170,6 +171,8 @@ try {
         document.getElementById('projectName').textContent.includes('Local project'),
       );
       assert.equal(await page.locator('#notice').isVisible(), false);
+      assert.equal(await page.locator('[data-select="3"] small').textContent(), '谢谢。');
+      assert.equal(await page.locator('.sourceText').textContent(), '现在打八折。');
       log('Opened local folder without an upload');
     }
     await context.setOffline(true);

@@ -564,6 +564,20 @@ dialog {
   bottom: 5px;
   background: color-mix(in srgb, var(--tint) 85%, #0e1116);
 }
+.uncertain::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.sourceText {
+  margin: 7px 0 14px;
+  overflow-wrap: anywhere;
+}
 .wave svg {
   padding: 3px 0;
 }
@@ -661,6 +675,9 @@ dialog {
   min-width: 0;
 }
 .issue small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--label);
   font-weight: 430;
   font-size: 12px;

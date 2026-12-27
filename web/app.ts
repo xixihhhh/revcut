@@ -251,7 +251,11 @@ function timeline() {
     const clips = master.cues
       .map((cue, i) => {
         const e = session.entryFor(cue, lang, previous);
-        const tone = e && needsReview(e) ? describe(e).tone : '';
+        const tone =
+          e && needsReview(e)
+            ? describe(e).tone +
+              (e.action === 'AMBIGUOUS_CONFLICT' && !complete(e.key) ? ' uncertain' : '')
+            : '';
         const title = session.demo
           ? i === 6
             ? previous
@@ -275,7 +279,9 @@ function timeline() {
           const initial = old ? session.original(l, c) : null;
           const asset = old ? initial?.asset : session.candidate(e);
           const window = initial ?? session.decision(e)?.window ?? e.window!;
-          const tone = session.accepted.has(id(e)) ? 'green' : describe(e).tone;
+          const tone = session.accepted.has(id(e))
+            ? 'green'
+            : describe(e).tone + (e.action === 'AMBIGUOUS_CONFLICT' ? ' uncertain' : '');
           const wave = asset
             ? `<svg preserveAspectRatio="none" width="${Math.min(100, (100 * asset.wav.durationUs) / (window.endUs - window.startUs))}%" height="100%" viewBox="0 0 180 40" aria-hidden="true"><path stroke="currentColor" stroke-width="1.4" fill="none" d="${session.sound.peaks(asset)}"/></svg>`
             : '—';
@@ -324,6 +330,12 @@ function timeline() {
   tick(position);
 }
 
+function timingLabel(entries: Entry[]) {
+  const overlap = Math.max(...entries.map((e) => e.evidence.overlapUs));
+  if (overlap) return t('Overlap ', '重叠 ') + overlap / 1000 + ' ms';
+  const overrun = Math.max(...entries.map((e) => e.evidence.overrunMs));
+  return overrun ? '+' + overrun + ' ms' : t('Check timing', '需复核时间');
+}
 function queue() {
   const done = session.groups.filter(complete).length;
   $('#count').textContent = done + ' / ' + session.groups.length;
@@ -337,9 +349,11 @@ function queue() {
           session.demo && e.action === 'REVOKE_APPROVAL'
             ? '10% → 20%'
             : e.action === 'TIMING_CONFLICT'
-              ? '+' + Math.ceil(Math.max(...blocked(k).map((item) => item.evidence.overrunMs))) + ' ms'
+              ? timingLabel(blocked(k))
               : e.action === 'AMBIGUOUS_CONFLICT'
-                ? t('“Thank you”', '“谢谢”')
+                ? session.demo
+                  ? t('“Thank you”', '“谢谢”')
+                  : escape(e.evidence.target!.text)
                 : timestamp(e.window!.startUs);
         return `<button class="issue ${closed ? 'green' : d.tone} ${key === k ? 'chosen' : ''}" data-select="${k}" aria-pressed="${key === k}">
     ${icon(closed ? 'check' : d.symbol)}<span><strong>${d.title}</strong><small>${extra}</small></span><code>${cueNumber(k)}</code></button>`;
@@ -372,13 +386,14 @@ function inspector() {
     `<div class="detailHead"><span class="badge ${done ? 'green' : d.tone}">${icon(done ? 'check' : d.symbol)}${t('Cue', '台词')} ${cueNumber(key)}</span>
     <h2>${d.title}</h2><code>${timestamp(focus.window!.startUs)}</code></div>
     <p class="reason">${d.hint}</p>
+    ${!session.demo ? '<p class="sourceText">' + escape(focus.evidence.target!.text) + '</p>' : ''}
     ${ambiguous ? `<div class="pairing"><span>${t('Pair 03 and 06', '第 03 和 06 句')}</span><div class="toggle"><button data-swap="no" class="${!swap ? 'on' : ''}" ${readonly ? 'disabled' : ''}>${t('Keep order', '保留顺序')}</button><button data-swap="yes" class="${swap ? 'on' : ''}" ${readonly ? 'disabled' : ''}>${t('Swap takes', '互换录音')}</button></div></div>` : ''}
     <div class="comparison labels"><span>${t('Track', '音轨')}</span><span>v1 · ${t('Original', '旧版')}</span><span>v2 · ${t('Proposed', '候选')}</span><span>${t('OK', '确认')}</span></div>
     ${session.languages
       .map((l) => {
         const e = session.find(key, l);
         const checked = !needsReview(e) || session.accepted.has(id(e));
-        return `<div class="comparison"><span class="localeName">${label(l)}${e.action === 'TIMING_CONFLICT' ? `<small>+${e.evidence.overrunMs} ms</small>` : ''}</span>
+        return `<div class="comparison"><span class="localeName">${label(l)}${e.action === 'TIMING_CONFLICT' ? `<small>${timingLabel([e])}</small>` : ''}</span>
         ${listening(e, true)}${listening(e, false)}
         <input type="checkbox" data-approve="${l}" aria-label="${t('Approve', '确认')} ${label(l)}" ${checked ? 'checked' : ''} ${readonly || !needsReview(e) ? 'disabled' : ''}></div>`;
       })
