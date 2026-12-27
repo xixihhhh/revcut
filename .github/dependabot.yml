@@ -2,13 +2,31 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 2
+    # Review toolchain majors together with supported runtime/peer versions.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
     groups:
-      test-and-build:
+      dev-routine:
+        applies-to: version-updates
         dependency-type: development
         update-types: [minor, patch]
+      security-compatible:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [patch, minor]
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 1
+    groups:
+      official-actions:
+        patterns: ["actions/*"]

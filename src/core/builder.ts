@@ -1,60 +1,78 @@
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  openSync,
+  writeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Plan, Project, Resolved } from '../spec/types.js';
 import { validatePlan } from './plan.js';
 import { serializeSrt, subtitles } from './srt.js';
 import { frame, RATE } from './time.js';
-import { checkMasters, checkedSelection, media } from './wav.js';
+import { checkMasters, checkedSelection, decode } from './wav.js';
 import { verify } from './verify.js';
 
+function header(frames: number) {
+  const bytes = frames * 2;
+  if (bytes < 2 || bytes > 0xffffffff - 36)
+    throw new Error('Audio does not fit a RIFF/WAVE file. Split the master into shorter parts.');
+  const wav = Buffer.alloc(44);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(bytes + 36, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(RATE, 24);
+  wav.writeUInt32LE(RATE * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(bytes, 40);
+  return wav;
+}
+
+/** One output and one source at a time. Never accumulate rounded clip durations. */
 function render(lang: string, lines: Resolved[], durationUs: number, root: string, stage: string) {
-  const output = join(stage, lang + '.wav');
   const total = frame(durationUs);
-  const args = ['-nostdin', '-n'];
-  const filters: string[] = [];
-  const labels: string[] = [];
-  const takes = lines.filter((l) => l.lang === lang);
-  if (!takes.length) {
-    args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=mono:sample_rate=' + RATE);
-    filters.push('[0:a]atrim=end_sample=' + total + '[mix]');
-  } else {
-    takes.forEach((line, i) => {
-      // Snapshot only verified PCM containers. No user filenames reach a filter expression.
-      const source = join(stage, 'take-' + i + '.wav');
-      writeFileSync(source, checkedSelection(root, line), { flag: 'wx' });
-      args.push('-protocol_whitelist', 'file', '-f', 'wav', '-i', source);
-      const first = i === 0 ? 0 : frame(line.startUs);
-      const next = takes[i + 1];
-      const until = next ? frame(next.startUs) : total;
-      const label = '[take' + i + ']';
-      const delay = i === 0 ? ',adelay=' + frame(line.startUs) + 'S:all=1' : '';
-      // Each section ends exactly at the next start sample. apad never shortens speech.
-      filters.push(
-        '[' +
-          i +
-          ':a]aresample=' +
-          RATE +
-          ',aformat=sample_fmts=s16:channel_layouts=mono,asetpts=PTS-STARTPTS' +
-          delay +
-          ',apad=whole_len=' +
-          (until - first) +
-          label,
-      );
-      labels.push(label);
-    });
-    filters.push(labels.join('') + 'concat=n=' + takes.length + ':v=0:a=1[mix]');
+  const fd = openSync(join(stage, lang + '.wav'), 'wx');
+  const silence = Buffer.alloc(65536);
+  let cursor = 0;
+  function write(data: Buffer) {
+    for (let offset = 0; offset < data.length;) {
+      const n = writeSync(fd, data, offset, data.length - offset);
+      if (!n) throw new Error('Could not write audio');
+      offset += n;
+    }
   }
-  media('ffmpeg', [
-    ...args,
-    '-filter_complex',
-    filters.join(';'),
-    '-map',
-    '[mix]',
-    '-c:a',
-    'pcm_s16le',
-    output,
-  ]);
-  takes.forEach((_, i) => rmSync(join(stage, 'take-' + i + '.wav')));
+  function pad(end: number) {
+    if (end < cursor) throw new Error('Overlapping audio in ' + lang);
+    while (cursor < end) {
+      const frames = Math.min(end - cursor, silence.length / 2);
+      write(silence.subarray(0, frames * 2));
+      cursor += frames;
+    }
+  }
+  try {
+    write(header(total));
+    for (const line of lines) {
+      if (line.lang !== lang) continue;
+      const pcm = decode(checkedSelection(root, line));
+      pad(frame(line.startUs));
+      cursor += pcm.length / 2;
+      if (!pcm.length || pcm.length % 2 || cursor > frame(line.endUs))
+        throw new Error('Take exceeds window: ' + line.key);
+      write(pcm);
+    }
+    pad(total);
+  } finally {
+    closeSync(fd);
+  }
   writeFileSync(join(stage, lang + '.srt'), serializeSrt(subtitles(lines, lang)), { flag: 'wx' });
 }
 

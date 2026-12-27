@@ -31,6 +31,9 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      - name: Stress 600 cues at RLIMIT_NOFILE=256
+        if: matrix.node == 24
+        run: python3 scripts/stress-course.py
       - name: Check the generated site and course fixture
         run: |
           node scripts/fixture.mjs

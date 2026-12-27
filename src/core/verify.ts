@@ -1,9 +1,8 @@
-import { resolve } from 'node:path';
 import type { Plan, Project, Resolved } from '../spec/types.js';
 import { validatePlan } from './plan.js';
 import { frame, ms, RATE } from './time.js';
 import { parseSrt } from './srt.js';
-import { checkMasters, checkedSelection, decode, media, readInside, readPcm, sha256 } from './wav.js';
+import { checkMasters, checkedSelection, decode, media, readInside, openStem, sha256 } from './wav.js';
 
 function energy(pcm: Buffer) {
   let sum = 0;
@@ -15,66 +14,70 @@ function verifyLanguage(root: string, out: string, lang: string, lines: Resolved
   const srt = readInside(out, lang + '.srt');
   const cues = parseSrt(srt.toString('utf8'));
   if (lines.length !== cues.length) throw new Error('Subtitle count differs: ' + lang);
-  const audio = readInside(out, lang + '.wav');
-  const wav = readPcm(audio);
-  const probe = JSON.parse(
-    media('ffprobe', [
-      '-f',
-      'wav',
-      '-show_entries',
-      'stream=codec_name,sample_rate,channels,time_base,duration_ts',
-      '-of',
-      'json',
-      resolve(out, lang + '.wav'),
-    ]).toString(),
-  );
-  const stream = probe.streams[0];
-  if (
-    !stream ||
-    stream.codec_name !== 'pcm_s16le' ||
-    +stream.sample_rate !== RATE ||
-    stream.channels !== 1 ||
-    stream.time_base !== '1/' + RATE ||
-    Number(stream.duration_ts) !== frame(durationUs) ||
-    wav.frames !== frame(durationUs) ||
-    wav.rate !== RATE ||
-    wav.channels !== 1
-  )
-    throw new Error('Wrong stream layout or duration: ' + lang);
-  let cursor = 0;
-  const silenceUntil = (end: number) => {
-    if (end < cursor || wav.pcm.subarray(cursor, end).some((b) => b !== 0))
-      throw new Error('Unexpected audio outside approved take: ' + lang);
-  };
-  const evidence = lines.map((line, i) => {
-    const cue = cues[i]!;
+  const wav = openStem(out, lang + '.wav');
+  try {
+    const probe = JSON.parse(
+      media('ffprobe', [
+        '-f',
+        'wav',
+        '-show_entries',
+        'stream=codec_name,sample_rate,channels,time_base,duration_ts',
+        '-of',
+        'json',
+        wav.path,
+      ]).toString(),
+    );
+    const stream = probe.streams[0];
     if (
-      cue.startUs !== ms(line.startUs) * 1000 ||
-      cue.endUs !== ms(line.endUs) * 1000 ||
-      cue.text !== line.asset.translation.replace(/\r\n?/g, '\n').trim()
+      !stream ||
+      stream.codec_name !== 'pcm_s16le' ||
+      +stream.sample_rate !== RATE ||
+      stream.channels !== 1 ||
+      stream.time_base !== '1/' + RATE ||
+      Number(stream.duration_ts) !== frame(durationUs) ||
+      wav.frames !== frame(durationUs)
     )
-      throw new Error('SRT mismatch: ' + lang + '/' + line.key);
-    const expected = decode(checkedSelection(root, line));
-    const start = frame(line.startUs) * 2;
-    silenceUntil(start);
-    cursor = start + expected.length;
-    if (cursor > frame(line.endUs) * 2) throw new Error('Take exceeds window: ' + line.key);
-    const actual = wav.pcm.subarray(start, cursor);
-    const rms = energy(actual);
-    if (!(rms > 0)) throw new Error('Silent cue: ' + lang + '/' + line.key);
-    if (!actual.equals(expected))
-      throw new Error('Misaligned or changed audio: ' + lang + '/' + line.key);
-    return { key: line.key, startFrame: start / 2, endFrame: cursor / 2, rms };
-  });
-  silenceUntil(wav.pcm.length);
-  return {
-    lang,
-    frames: wav.frames,
-    sampleRate: RATE,
-    sha256: sha256(audio),
-    srtSha256: sha256(srt),
-    cues: evidence,
-  };
+      throw new Error('Wrong stream layout or duration: ' + lang);
+    let cursor = 0;
+    const silenceUntil = (end: number) => {
+      wav.compareUntil(end, (block) => {
+        if (block.some((b) => b !== 0))
+          throw new Error('Unexpected audio outside approved take: ' + lang);
+      });
+    };
+    const evidence = lines.map((line, i) => {
+      const cue = cues[i]!;
+      if (
+        cue.startUs !== ms(line.startUs) * 1000 ||
+        cue.endUs !== ms(line.endUs) * 1000 ||
+        cue.text !== line.asset.translation.replace(/\r\n?/g, '\n').trim()
+      )
+        throw new Error('SRT mismatch: ' + lang + '/' + line.key);
+      const expected = decode(checkedSelection(root, line));
+      const start = frame(line.startUs) * 2;
+      silenceUntil(start);
+      cursor = start + expected.length;
+      if (cursor > frame(line.endUs) * 2) throw new Error('Take exceeds window: ' + line.key);
+      wav.compareUntil(cursor, (block, offset) => {
+        if (!block.equals(expected.subarray(offset - start, offset - start + block.length)))
+          throw new Error('Misaligned or changed audio: ' + lang + '/' + line.key);
+      });
+      const rms = energy(expected);
+      if (!(rms > 0)) throw new Error('Silent cue: ' + lang + '/' + line.key);
+      return { key: line.key, startFrame: start / 2, endFrame: cursor / 2, rms };
+    });
+    silenceUntil(wav.frames * 2);
+    return {
+      lang,
+      frames: wav.frames,
+      sampleRate: RATE,
+      sha256: wav.digest(),
+      srtSha256: sha256(srt),
+      cues: evidence,
+    };
+  } finally {
+    wav.close();
+  }
 }
 
 /** No reliance on builder receipts. Read the published subtitles, probe every stem and compare PCM. */

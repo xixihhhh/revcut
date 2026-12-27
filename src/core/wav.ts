@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { closeSync, openSync, readSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { durationUs, RATE } from './time.js';
@@ -111,12 +111,16 @@ export function media(tool: 'ffmpeg' | 'ffprobe', args: string[], input?: Buffer
     input,
     windowsHide: true,
     maxBuffer: 256 * 1024 * 1024,
+    timeout: 120_000,
   });
   if (result.error) throw new Error(tool + ' unavailable or failed: ' + result.error.message);
   if (result.status !== 0) throw new Error(tool + ' failed: ' + result.stderr.toString().trim());
   return result.stdout;
 }
 export function decode(bytes: Buffer) {
+  const source = readPcm(bytes);
+  if (source.channels === 1 && source.rate === RATE) return source.pcm;
+
   return media(
     'ffmpeg',
     [
@@ -139,4 +143,90 @@ export function decode(bytes: Buffer) {
     ],
     bytes,
   );
+}
+
+/** The delivery reader skips ancillary RIFF chunks, including LIST from older FFmpeg builds.
+ * Only the caller's current comparison block is resident. Reject partial or duplicate data. */
+export function openStem(root: string, file: string) {
+  const path = inside(root, file);
+  const fd = openSync(path, 'r');
+  try {
+    const size = fstatSync(fd).size;
+    function read(start: number, length: number) {
+      if (start < 0 || start + length > size) throw new Error('Truncated delivery');
+      const data = Buffer.allocUnsafe(length);
+      for (let offset = 0; offset < length;) {
+        const n = readSync(fd, data, offset, length - offset, start + offset);
+        if (!n) throw new Error('Truncated delivery');
+        offset += n;
+      }
+      return data;
+    }
+    const header = read(0, 12);
+    if (
+      header.toString('ascii', 0, 4) !== 'RIFF' ||
+      header.toString('ascii', 8) !== 'WAVE' ||
+      header.readUInt32LE(4) + 8 !== size
+    )
+      throw new Error('Invalid delivery header');
+    let format = false;
+    let dataOffset = 0;
+    let bytes = 0;
+    for (let offset = 12; offset < size;) {
+      const chunk = read(offset, 8);
+      const id = chunk.toString('ascii', 0, 4);
+      const length = chunk.readUInt32LE(4);
+      offset += 8;
+      if (id === 'fmt ') {
+        const fmt = read(offset, 16);
+        if (
+          format ||
+          length < 16 ||
+          fmt.readUInt16LE(0) !== 1 ||
+          fmt.readUInt16LE(2) !== 1 ||
+          fmt.readUInt32LE(4) !== RATE ||
+          fmt.readUInt32LE(8) !== RATE * 2 ||
+          fmt.readUInt16LE(12) !== 2 ||
+          fmt.readUInt16LE(14) !== 16
+        )
+          throw new Error('Expected a 48 kHz mono 16-bit PCM delivery');
+        format = true;
+      } else if (id === 'data') {
+        if (dataOffset || !length || length % 2) throw new Error('Invalid delivery data');
+        dataOffset = offset;
+        bytes = length;
+      }
+      offset += length + (length % 2);
+      if (offset > size) throw new Error('Truncated delivery chunk');
+    }
+    if (!format || !dataOffset) throw new Error('Missing delivery PCM');
+    const hash = createHash('sha256');
+    let cursor = 0;
+    function advance(end: number, compare?: (part: Buffer, offset: number) => void) {
+      while (cursor < end) {
+        const part = read(cursor, Math.min(65536, end - cursor));
+        hash.update(part);
+        compare?.(part, cursor - dataOffset);
+        cursor += part.length;
+      }
+    }
+    advance(dataOffset);
+    return {
+      path,
+      frames: bytes / 2,
+      compareUntil(end: number, check: (part: Buffer, offset: number) => void) {
+        if (end < cursor - dataOffset || end > bytes) throw new Error('Overlapping or truncated PCM');
+        advance(dataOffset + end, check);
+      },
+      digest() {
+        if (cursor !== dataOffset + bytes) throw new Error('Unverified PCM tail');
+        advance(size);
+        return hash.digest('hex');
+      },
+      close: () => closeSync(fd),
+    };
+  } catch (error) {
+    closeSync(fd);
+    throw error;
+  }
 }
