@@ -26,6 +26,16 @@ export class Sound {
     }
     for (const a of assets) if (!this.pool.has(a.wav.sha256)) throw new Error('missing take');
   }
+  sameTake(a: string, b: string) {
+    const x = this.pool.get(a)!,
+      y = this.pool.get(b)!;
+    if (x.length !== y.length || x.numberOfChannels !== y.numberOfChannels) return false;
+    for (let i = 0; i < x.numberOfChannels; i++) {
+      const other = y.getChannelData(i);
+      if (x.getChannelData(i).some((value, j) => value !== other[j])) return false;
+    }
+    return true;
+  }
   peaks(asset: Asset): string {
     const audio = this.pool.get(asset.wav.sha256);
     if (!audio) return '';

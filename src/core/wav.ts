@@ -3,7 +3,7 @@ import { closeSync, openSync, readSync, readFileSync, realpathSync, statSync } f
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { durationUs, RATE } from './time.js';
-import type { Project, Wav } from '../spec/types.js';
+import type { Project, Resolved, Wav } from '../spec/types.js';
 
 export const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
@@ -89,6 +89,16 @@ export function checkMasters(project: Project, root: string) {
 export function inspectTake(root: string, path: string): Wav {
   const bytes = readInside(root, path);
   return { path, sha256: sha256(bytes), durationUs: readPcm(bytes).durationUs };
+}
+export function checkedSelection(root: string, line: Resolved) {
+  const bytes = checkedAudio(root, line.asset.wav);
+  if (line.superseded) {
+    const old = readPcm(checkedAudio(root, line.superseded));
+    const next = readPcm(bytes);
+    if (old.pcm.equals(next.pcm))
+      throw new Error('Revoked recording reused: ' + line.lang + '/' + line.key);
+  }
+  return bytes;
 }
 export function checkedAudio(root: string, wav: Wav) {
   const bytes = readInside(root, wav.path);

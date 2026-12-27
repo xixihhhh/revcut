@@ -106,6 +106,31 @@ describe('real ffmpeg and ffprobe round trip', () => {
       'duration mismatch',
     );
   });
+  it('does not count a WAV metadata edit as a new price recording', async () => {
+    const changed = structuredClone(p);
+    delete changed.localizedTracks.zh;
+    delete changed.localizedTracks.ja;
+    changed.revisedMaster.cues[0]!.text = 'New price $99';
+    const old = changed.localizedTracks.en![0]!;
+    const extra = Buffer.from('JUNK\x04\x00\x00\x00note', 'binary');
+    const rewritten = Buffer.concat([readFileSync(join(root, 'en.wav')), extra]);
+    rewritten.writeUInt32LE(rewritten.length - 8, 4);
+    writeFileSync(join(root, 'metadata.wav'), rewritten);
+    const replacement = {
+      ...old,
+      translation: 'Now $99',
+      revision: 2,
+      lockedByHuman: true,
+      wav: inspectTake(root, 'metadata.wav'),
+    };
+    expect(replacement.wav.sha256).not.toBe(old.wav.sha256);
+    const approval = await confirmPlan(changed, await createPlan(changed), 'Reviewer', [
+      { lang: 'en', key: '001', replacement, lockedByHuman: true },
+    ]);
+    await expect(apply(changed, approval, root, join(root, 'metadata-only'))).rejects.toThrow(
+      'Revoked recording',
+    );
+  });
   it('rejects a physically changed master even when its JSON timeline is identical', async () => {
     const changed = structuredClone(p);
     changed.revisedMaster.media = { path: 'revised.mp4', sha256: 'a'.repeat(64) };

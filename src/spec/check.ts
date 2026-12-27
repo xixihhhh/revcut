@@ -30,7 +30,9 @@ function assertMaster(master: Master) {
 }
 
 export function checkAsset(asset: Asset) {
-  if (!asset.translation.trim() || /[\r\n]\s*[\r\n]|-->|\0/.test(asset.translation))
+  // The SRT timing delimiter cannot appear inside a subtitle block.
+  const text = asset.translation.replace(/\r\n?/g, '\n');
+  if (!text.trim() || /\n\s*\n|\0/.test(text) || text.includes('-->'))
     throw new Error('Unsafe subtitle: ' + asset.baseKey);
   if (
     asset.wav.path.split('/').some((part) => !part || part === '..' || part === '.') ||

@@ -4,7 +4,7 @@ import type { Plan, Project, Resolved } from '../spec/types.js';
 import { validatePlan } from './plan.js';
 import { serializeSrt, subtitles } from './srt.js';
 import { frame, RATE } from './time.js';
-import { checkMasters, checkedAudio, media } from './wav.js';
+import { checkMasters, checkedSelection, media } from './wav.js';
 import { verify } from './verify.js';
 
 function render(lang: string, lines: Resolved[], durationUs: number, root: string, stage: string) {
@@ -21,7 +21,7 @@ function render(lang: string, lines: Resolved[], durationUs: number, root: strin
     takes.forEach((line, i) => {
       // Snapshot only verified PCM containers. No user filenames reach a filter expression.
       const source = join(stage, 'take-' + i + '.wav');
-      writeFileSync(source, checkedAudio(root, line.asset.wav), { flag: 'wx' });
+      writeFileSync(source, checkedSelection(root, line), { flag: 'wx' });
       args.push('-protocol_whitelist', 'file', '-f', 'wav', '-i', source);
       const first = i === 0 ? 0 : frame(line.startUs);
       const next = takes[i + 1];

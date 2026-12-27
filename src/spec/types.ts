@@ -129,5 +129,6 @@ export interface Resolved extends Window {
   key: string;
   lang: string;
   asset: Asset;
+  superseded?: Wav;
   reasonCode: Reason;
 }

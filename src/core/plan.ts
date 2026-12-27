@@ -37,6 +37,7 @@ function fields(value: object, allowed: string[]) {
     throw new Error('Unknown decision fields');
 }
 const pair = (d: { lang: string; key: string }) => d.lang + '/' + d.key;
+const wording = (text: string) => text.normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF]/gu, '');
 function validateWindow(project: Project, entry: Entry, index: number, window: Window, takeUs: number) {
   const master = project.revisedMaster;
   const original = entry.window!;
@@ -106,6 +107,10 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
     }
     const before = candidate?.asset;
     const changed = candidate && changeReason(candidate.cue, target!);
+    const wordsChanged =
+      candidate &&
+      (candidate.cue.text !== target!.text ||
+        candidate.cue.semanticRevision !== target!.semanticRevision);
     if (before?.lockedByHuman && d?.replacement)
       throw new Error('Human lock protects this take: ' + name);
     const take = d?.replacement ?? before;
@@ -123,7 +128,7 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
       changed &&
       (!d?.replacement ||
         oldHashes.has(take.wav.sha256) ||
-        (changed !== 'SPEAKER_CHANGED' && before && take.translation === before.translation))
+        (wordsChanged && before && wording(take.translation) === wording(before.translation)))
     ) {
       throw new Error('Changed dialogue needs new translation and recording: ' + name);
     }
@@ -134,7 +139,14 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
     const previous = resolved.at(-1);
     if (previous?.lang === e.lang && previous.endUs > window.startUs)
       throw new Error('Overlapping cues: ' + name);
-    resolved.push({ key: e.key, lang: e.lang, ...window, asset: take, reasonCode: e.reasonCode });
+    resolved.push({
+      key: e.key,
+      lang: e.lang,
+      ...window,
+      asset: take,
+      reasonCode: e.reasonCode,
+      ...(changed && before ? { superseded: before.wav } : {}),
+    });
   }
   if (pending.size) throw new Error('Decision does not match an open conflict');
   return resolved;

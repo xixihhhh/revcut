@@ -11,6 +11,23 @@ const decision = (extra: Partial<Decision> = {}): Decision => ({
 });
 
 describe('sealed review', () => {
+  it('checks wording independently when both the speaker and price change', async () => {
+    const p = project(
+      cue({ text: '$49' }),
+      cue({ text: '$99', speaker: 'new host' }),
+      asset({ translation: '四十九美元' }),
+    );
+    const replacement = asset({
+      translation: ' 四十九 美元 ',
+      revision: 2,
+      lockedByHuman: true,
+      speaker: 'new host',
+      wav: { ...asset().wav, sha256: 'b'.repeat(64) },
+    });
+    await expect(confirmPlan(p, await createPlan(p), 'M', [decision({ replacement })])).rejects.toThrow(
+      'translation',
+    );
+  });
   it('applies the example review, reuses the manually revised take and reports per cue', async () => {
     const p = example();
     const plan = await createPlan(p);

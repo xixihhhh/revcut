@@ -15,7 +15,7 @@ import {
   verify,
 } from '../index.js';
 import type { Plan, Project } from '../spec/types.js';
-import { checkMasters, checkedAudio } from '../core/wav.js';
+import { checkMasters, checkedAudio, checkedSelection } from '../core/wav.js';
 
 const course = fileURLToPath(new URL('../../examples/course/', import.meta.url));
 const help = `RevCut 0.1.0 · three-way merge for multilingual video revisions
@@ -160,7 +160,7 @@ export async function main(args: string[]) {
         )
       : input;
     if (plan.confirmation)
-      for (const line of await validatePlan(project, plan)) checkedAudio(root, line.asset.wav);
+      for (const line of await validatePlan(project, plan)) checkedSelection(root, line);
     const out = options.out ?? (plan.confirmation ? 'confirmed.json' : 'plan.json');
     if (out !== '-') writePlan(out, plan, options.report);
     return console.log(json(plan).trimEnd());
@@ -169,6 +169,7 @@ export async function main(args: string[]) {
     if (!options.lang) throw new Error('Choose a language with --lang');
     checkMasters(project, root);
     const lines = await validatePlan(project, input);
+    for (const line of lines) checkedSelection(root, line);
     const manifest = exportManifest(project.revisedMaster, lines, options.lang, options.source);
     const out = options.out ?? 'shot-manifest.json';
     if (out !== '-') write(out, json(manifest));

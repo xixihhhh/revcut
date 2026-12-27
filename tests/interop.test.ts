@@ -13,6 +13,14 @@ import { frame, formatTime, units } from '../src/core/time.js';
 import { choices, course, example } from './fixtures.js';
 
 describe('interchange', () => {
+  it('normalizes a single CRLF line break and refuses injected subtitle blocks', () => {
+    const cue = { startUs: 0, endUs: 1_000_000, text: 'First\r\nsecond' };
+    expect(parseSrt(serializeSrt([cue]))[0]!.text).toBe('First\nsecond');
+    expect(() => serializeSrt([{ ...cue, text: 'First\r\n\r\nsecond' }])).toThrow('Invalid SRT text');
+    expect(() => serializeSrt([{ ...cue, text: '00:00:01,000 --> 00:00:02,000' }])).toThrow(
+      'Invalid SRT text',
+    );
+  });
   it('imports three SRT tracks, two manifests and hashed PCM assets in one pass', () => {
     const p = importProject(
       course + '/v1.shot-manifest.json',

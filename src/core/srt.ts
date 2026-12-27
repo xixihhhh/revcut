@@ -43,15 +43,13 @@ export function serializeSrt(cues: Subtitle[]): string {
   let previous = 0;
   return cues
     .map(({ startUs, endUs, text }, i) => {
+      const words = text.replace(/\r\n?/g, '\n').trim();
+      if (!words || /\n\s*\n|\0/.test(words) || words.includes('-->'))
+        throw new Error('Invalid SRT text');
       if (startUs < previous || ms(startUs) >= ms(endUs))
         throw new Error('SRT interval collapses or overlaps');
       previous = endUs;
-      return [
-        i + 1,
-        formatTime(startUs) + ' --> ' + formatTime(endUs),
-        text.replace(/\r\n?/g, '\n').trim(),
-        '',
-      ].join('\n');
+      return [i + 1, formatTime(startUs) + ' --> ' + formatTime(endUs), words, ''].join('\n');
     })
     .join('\n');
 }

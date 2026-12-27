@@ -3,7 +3,7 @@ import type { Plan, Project, Resolved } from '../spec/types.js';
 import { validatePlan } from './plan.js';
 import { frame, ms, RATE } from './time.js';
 import { parseSrt } from './srt.js';
-import { checkMasters, checkedAudio, decode, media, readInside, readPcm, sha256 } from './wav.js';
+import { checkMasters, checkedSelection, decode, media, readInside, readPcm, sha256 } from './wav.js';
 
 function energy(pcm: Buffer) {
   let sum = 0;
@@ -54,7 +54,7 @@ function verifyLanguage(root: string, out: string, lang: string, lines: Resolved
       cue.text !== line.asset.translation.replace(/\r\n?/g, '\n').trim()
     )
       throw new Error('SRT mismatch: ' + lang + '/' + line.key);
-    const expected = decode(checkedAudio(root, line.asset.wav));
+    const expected = decode(checkedSelection(root, line));
     const start = frame(line.startUs) * 2;
     silenceUntil(start);
     cursor = start + expected.length;

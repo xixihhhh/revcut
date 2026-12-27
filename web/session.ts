@@ -60,6 +60,11 @@ export class Session {
       ...decisions.flatMap((d) => (d.replacement ? [d.replacement] : [])),
     ];
     await session.sound.load(voices, read);
+    if (session.canConfirm)
+      for (const line of resolveEntries(project, plan.entries, decisions)) {
+        if (line.superseded && session.sound.sameTake(line.asset.wav.sha256, line.superseded.sha256))
+          throw new Error('revoked audio');
+      }
     return session;
   }
   byCue(key: string) {
