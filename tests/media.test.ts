@@ -100,7 +100,7 @@ describe('real ffmpeg and ffprobe round trip', () => {
   });
   it('rejects fabricated shorter metadata', async () => {
     const modified = structuredClone(p);
-    modified.localizedTracks.en![0]!.wav.durationUs = 1;
+    modified.localizedTracks.en![0]!.wav!.durationUs = 1;
     const approval = await confirmPlan(modified, await createPlan(modified), 'Reviewer', []);
     await expect(apply(modified, approval, root, join(root, 'fraud'))).rejects.toThrow(
       'duration mismatch',
@@ -123,7 +123,7 @@ describe('real ffmpeg and ffprobe round trip', () => {
       lockedByHuman: true,
       wav: inspectTake(root, 'metadata.wav'),
     };
-    expect(replacement.wav.sha256).not.toBe(old.wav.sha256);
+    expect(replacement.wav.sha256).not.toBe(old.wav!.sha256);
     const approval = await confirmPlan(changed, await createPlan(changed), 'Reviewer', [
       { lang: 'en', key: '001', replacement, lockedByHuman: true },
     ]);

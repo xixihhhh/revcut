@@ -1,5 +1,5 @@
 const PREFIX = 'revcut-pwa-';
-const CACHE = PREFIX + '9d1ebdc96a39775370';
+const CACHE = PREFIX + '360913dc44d1cd2f31';
 const FILES = ["./","./404.html","./app.js","./assets/favicon.svg","./assets/icon-192.png","./assets/icon-512.png","./course.zip","./course/course.mp4","./course/decisions.json","./course/en/1.wav","./course/en/10.wav","./course/en/11.wav","./course/en/2.wav","./course/en/3.wav","./course/en/4.wav","./course/en/5.wav","./course/en/6.wav","./course/en/7.wav","./course/en/8.wav","./course/en/9.wav","./course/ja/1.wav","./course/ja/10.wav","./course/ja/11.wav","./course/ja/2.wav","./course/ja/3.wav","./course/ja/4.wav","./course/ja/5.wav","./course/ja/6.wav","./course/ja/7.wav","./course/ja/8.wav","./course/ja/9.wav","./course/project.json","./course/revised.mp4","./course/zh/1.wav","./course/zh/10.wav","./course/zh/11.wav","./course/zh/2.wav","./course/zh/3.wav","./course/zh/4.wav","./course/zh/5.wav","./course/zh/6.wav","./course/zh/7.wav","./course/zh/8.wav","./course/zh/9.wav","./index.html","./llms.txt","./manifest.webmanifest","./project.schema.json","./robots.txt","./sitemap.xml","./style.css","./validator-license.txt"];
 self.addEventListener('install', (event) => {
   event.waitUntil(

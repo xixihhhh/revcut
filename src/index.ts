@@ -6,5 +6,5 @@ export { apply } from './core/builder.js';
 export { verify } from './core/verify.js';
 export { inspectTake } from './core/wav.js';
 export { importMaster, exportManifest } from './core/manifest.js';
-export { importProject } from './core/import.js';
+export { importProject, importMasterFile, type ImportOptions } from './core/import.js';
 export { parseSrt, serializeSrt, subtitles } from './core/srt.js';

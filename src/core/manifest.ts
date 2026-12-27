@@ -159,6 +159,7 @@ export function importMaster(input: string, version: string): Master {
     return master;
   }
   const cues: Cue[] = [];
+  const fragments = new Map<string, Cue>();
   let durationUs = 0;
   for (const [i, value] of shots.entries()) {
     const shot = record(value);
@@ -195,7 +196,7 @@ export function importMaster(input: string, version: string): Master {
       const speaker = string(caption.speaker ?? shot.speaker ?? 'narrator');
       const crosses = startUs < start || endUs > end;
       const previous = logicalId
-        ? cues.find((c) => c.id === logicalId)
+        ? fragments.get(logicalId)
         : crosses
           ? cues.find(
               (c) =>
@@ -232,6 +233,7 @@ export function importMaster(input: string, version: string): Master {
         ...(typeof info.fadeOutUs === 'number' ? { fadeOutUs: info.fadeOutUs } : {}),
         ...(typeof info.semanticRevision === 'number' ? { semanticRevision: info.semanticRevision } : {}),
       });
+      if (logicalId) fragments.set(logicalId, cues.at(-1)!);
     }
   }
   cues.sort((a, b) => a.startUs - b.startUs || a.endUs - b.endUs);

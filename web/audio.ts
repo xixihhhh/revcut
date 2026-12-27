@@ -1,65 +1,80 @@
-import type { Asset } from '../src/spec/types.js';
+import type { Asset, Wav } from '../src/spec/types.js';
+import { pcmLayout } from '../src/core/pcm.js';
+import { durationUs } from '../src/core/time.js';
 export type Segment = { startUs: number; endUs: number; asset: Asset };
 export type Read = (name: string) => Promise<ArrayBuffer>;
+
+async function digest(bytes: ArrayBuffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
 export class Sound {
-  private pool = new Map<string, AudioBuffer>();
+  private readonly waveforms = new Map<string, string>();
+  private readonly pcm = new Map<string, string>();
   private ctx?: AudioContext;
-  private active: AudioBufferSourceNode[] = [];
+  private active = new Set<AudioBufferSourceNode>();
   private animation = 0;
-  async load(assets: Asset[], read: Read) {
-    const decode = new OfflineAudioContext(1, 1, 48_000);
-    const unique = new Map(assets.map((a) => [a.wav.path, a]));
-    for (const asset of unique.values()) {
-      const { path, sha256, durationUs } = asset.wav;
-      const bytes = await read(path);
-      const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) =>
-        b.toString(16).padStart(2, '0'),
-      ).join('');
-      if (digest !== sha256) throw new Error('hash');
-      const buffer = await decode.decodeAudioData(bytes);
-      if (
-        Math.abs(buffer.duration * 1e6 - durationUs) > 50 ||
-        !buffer.getChannelData(0).some((v) => Math.abs(v) > 1e-6)
-      )
-        throw new Error('audio');
-      this.pool.set(sha256, buffer);
-    }
-    for (const a of assets) if (!this.pool.has(a.wav.sha256)) throw new Error('missing take');
-  }
-  sameTake(a: string, b: string) {
-    const x = this.pool.get(a)!,
-      y = this.pool.get(b)!;
-    if (x.length !== y.length || x.numberOfChannels !== y.numberOfChannels) return false;
-    for (let i = 0; i < x.numberOfChannels; i++) {
-      const other = y.getChannelData(i);
-      if (x.getChannelData(i).some((value, j) => value !== other[j])) return false;
-    }
-    return true;
-  }
-  peaks(asset: Asset): string {
-    const audio = this.pool.get(asset.wav.sha256);
-    if (!audio) return '';
-    const data = audio.getChannelData(0);
+  private generation = 0;
+
+  constructor(private readonly read: Read) {}
+
+  async inspect(path: string): Promise<Wav> {
+    const bytes = await this.read(path);
+    const sha256 = await digest(bytes);
+    const { offset, length, frames, channels, rate } = pcmLayout(new Uint8Array(bytes));
+    const pcm = new DataView(bytes, offset, length);
     const points = [];
+    let audible = false;
     for (let i = 0; i < 90; i++) {
-      const left = Math.floor((i * data.length) / 90),
-        right = Math.floor(((i + 1) * data.length) / 90);
+      const left = Math.floor((i * frames) / 90),
+        right = Math.floor(((i + 1) * frames) / 90);
       let peak = 0;
-      for (let j = left; j < right; j++) peak = Math.max(peak, Math.abs(data[j]!));
-      const dy = Math.min(19, Math.max(0.5, Math.sqrt(peak) * 23)).toFixed(2);
+      for (let j = left; j < right; j++) {
+        const sample = pcm.getInt16(j * channels * 2, true);
+        const mono = channels === 2 ? (sample + pcm.getInt16(j * 4 + 2, true)) / 2 : sample;
+        peak = Math.max(peak, Math.abs(mono));
+      }
+      if (peak) audible = true;
+      const dy = Math.min(19, Math.max(0.5, Math.sqrt(peak / 32768) * 23)).toFixed(2);
       points.push('M' + (2 * i + 1) + ' ' + (20 - Number(dy)) + 'v' + Number(dy) * 2);
     }
-    return points.join('');
+    if (!audible) throw new Error('silent recording');
+    this.pcm.set(sha256, await digest(bytes.slice(offset, offset + length)));
+    this.waveforms.set(sha256, points.join(''));
+    return { path, sha256, durationUs: durationUs(frames, rate) };
+  }
+
+  async load(assets: Asset[]) {
+    const checked = new Map<string, Wav>();
+    for (const { wav } of assets) {
+      if (!wav) continue;
+      const info = checked.get(wav.path) ?? (await this.inspect(wav.path));
+      if (wav.sha256 !== info.sha256 || wav.durationUs !== info.durationUs)
+        throw new Error('WAV mismatch');
+      checked.set(wav.path, info);
+    }
+  }
+
+  sameTake(a: string, b: string) {
+    if (!this.pcm.has(a) || !this.pcm.has(b)) throw new Error('missing recording');
+    return this.pcm.get(a) === this.pcm.get(b);
+  }
+  peaks(asset: Asset) {
+    return asset.wav ? (this.waveforms.get(asset.wav.sha256) ?? '') : '';
   }
   stop() {
+    this.generation++;
     cancelAnimationFrame(this.animation);
     this.active.forEach((s) => s.stop());
-    this.active = [];
+    this.active.clear();
   }
   dispose() {
     this.stop();
     void this.ctx?.close();
   }
+
   async play(
     clips: Segment[],
     fromUs: number,
@@ -68,25 +83,48 @@ export class Sound {
     finish: () => void,
   ) {
     this.stop();
+    const generation = this.generation;
     const ctx = (this.ctx ??= new AudioContext());
     await ctx.resume();
-    const base = ctx.currentTime + 0.025;
-    for (const clip of clips) {
-      const buffer = this.pool.get(clip.asset.wav.sha256);
-      if (!buffer) throw new Error('missing take');
-      const offset = Math.max(fromUs - clip.startUs, 0);
-      if (offset >= clip.asset.wav.durationUs || clip.startUs >= toUs || clip.endUs <= fromUs) continue;
-      const node = ctx.createBufferSource();
-      node.buffer = buffer;
-      node.connect(ctx.destination);
-      node.start(
-        base + Math.max(clip.startUs - fromUs, 0) / 1e6,
-        offset / 1e6,
-        (Math.min(toUs, clip.endUs) - clip.startUs - offset) / 1e6,
-      );
-      this.active.push(node);
-    }
+    const queue = clips.filter(
+      ({ asset, startUs, endUs }) =>
+        asset.wav && startUs + asset.wav.durationUs > fromUs && startUs < toUs && endUs > fromUs,
+    );
+    let next = 0,
+      base = 0,
+      pending = false;
+    // Long courses retain compact peaks only. Decode and schedule a rolling preview.
+    const schedule = async (until: number) => {
+      pending = true;
+      const batch = [];
+      while (next < queue.length && queue[next]!.startUs < until && generation === this.generation) {
+        const clip = queue[next++]!;
+        const wav = clip.asset.wav!;
+        const bytes = await this.read(wav.path);
+        if ((await digest(bytes)) !== wav.sha256) throw new Error('WAV mismatch');
+        const buffer = await ctx.decodeAudioData(bytes);
+        batch.push({ clip, buffer });
+      }
+      if (generation !== this.generation) return;
+      if (!base) base = ctx.currentTime + 0.025;
+      for (const { clip, buffer } of batch) {
+        const offset = Math.max(fromUs - clip.startUs, 0);
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.connect(ctx.destination);
+        node.onended = () => this.active.delete(node);
+        node.start(
+          base + Math.max(clip.startUs - fromUs, 0) / 1e6,
+          offset / 1e6,
+          (Math.min(toUs, clip.endUs) - clip.startUs - offset) / 1e6,
+        );
+        this.active.add(node);
+      }
+      pending = false;
+    };
+    await schedule(fromUs + 30e6);
     const advance = () => {
+      if (generation !== this.generation) return;
       const us = fromUs + Math.max(0, Math.round((ctx.currentTime - base) * 1e6));
       if (us >= toUs) {
         this.stop();
@@ -94,6 +132,10 @@ export class Sound {
         finish();
         return;
       }
+      if (!pending && next < queue.length && queue[next]!.startUs < us + 10e6)
+        void schedule(us + 30e6).catch(() => {
+          if (generation === this.generation) finish();
+        });
       tick(us);
       this.animation = requestAnimationFrame(advance);
     };

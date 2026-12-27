@@ -1,4 +1,5 @@
 import { Session, id, needsReview } from './session.js';
+import { renderDecision } from './decision.js';
 import { icon } from './icons.js';
 import type { Entry, Asset } from '../src/spec/types.js';
 import { validatePlan } from '../src/core/plan.js';
@@ -48,6 +49,23 @@ const cueNumber = (k: string) =>
   number(String(session.project.revisedMaster.cues.findIndex((c) => c.key === k) + 1));
 
 function describe(e: Entry) {
+  if (session.subtitlesOnly && e.action === 'AUTO_REMAP')
+    return {
+      tone: 'green',
+      symbol: 'check',
+      title: t('Approved subtitle', '沿用已审字幕'),
+      hint: t('The approved text fits the revised cut.', '已审译文适合新版时间。'),
+    };
+  if (session.subtitlesOnly && (e.action === 'REVOKE_APPROVAL' || e.action === 'ADD_REQUIRED'))
+    return {
+      tone: 'red',
+      symbol: 'risk',
+      title: t('Check the translation', '核对译文'),
+      hint: t(
+        'Confirm the revised words and timing. Voice approval stays separate.',
+        '请确认新版译文和时间。配音需要另行审核。',
+      ),
+    };
   if (e.action === 'AUTO_REMAP')
     return {
       tone: 'green',
@@ -80,7 +98,7 @@ function describe(e: Entry) {
             'Two identical lines have no stable ID. Take 03 carries the editor’s locked revision.',
             '两句“谢谢”都没有稳定 ID。原第 03 句保留了编辑锁定的修订。',
           )
-        : t('Select the original take explicitly in decisions.json.', '请在决议文件中明确选择原录音。'),
+        : t('Choose the original line by its time and wording.', '请根据时间和译文选择对应的原句。'),
     };
   if (e.action === 'ADD_REQUIRED')
     return {
@@ -161,15 +179,24 @@ function tick(us: number) {
 // The example contains a silent pair of cuts. Compare the same program slot in each,
 // including the two deliberately swapped shots. Sound always follows the selected cut.
 function monitor(us: number) {
-  if (!session?.demo || $('#monitor').hidden) return;
+  if (!session || $('#monitor').hidden) return;
   const { baseMaster, revisedMaster } = session.project;
   const active = old ? baseMaster : revisedMaster;
   const slot = active.cues.findLastIndex((c) => c.startUs <= us);
   for (const screen of all('[data-preview]')) {
     const previous = screen.dataset.preview === 'old';
     const master = previous ? baseMaster : revisedMaster;
+    const activeCue = active.cues[slot];
+    const entry = activeCue && session.entryFor(activeCue, lang, old);
+    const other = entry && (previous ? session.before(entry)?.cue : entry.evidence.target);
     const at =
-      previous === old ? us : slot < 0 ? 0 : master.cues[slot]!.startUs + us - active.cues[slot]!.startUs;
+      previous === old
+        ? us
+        : !activeCue
+          ? 0
+          : (session.demo ? master.cues[slot]?.startUs : other?.startUs) !== undefined
+            ? (session.demo ? master.cues[slot]!.startUs : other!.startUs) + us - activeCue.startUs
+            : us;
     const video = screen.querySelector('video')!;
     const time = Math.min(at, master.durationUs) / 1e6;
     screen.classList.toggle('active', previous === old);
@@ -206,7 +233,7 @@ async function play(take?: Asset, sample = '', start = 0) {
   stop();
   const end = old ? session.project.baseMaster.durationUs : session.project.revisedMaster.durationUs;
   const from = take ? start : position >= end ? 0 : position;
-  const to = take ? start + take.wav.durationUs : end;
+  const to = take?.wav ? start + take.wav.durationUs : end;
   const clips = take ? [{ startUs: start, endUs: to, asset: take }] : session.track(lang, old);
   playing = true;
   playingId = sample;
@@ -282,9 +309,13 @@ function timeline() {
           const tone = session.accepted.has(id(e))
             ? 'green'
             : describe(e).tone + (e.action === 'AMBIGUOUS_CONFLICT' ? ' uncertain' : '');
-          const wave = asset
+          const wave = asset?.wav
             ? `<svg preserveAspectRatio="none" width="${Math.min(100, (100 * asset.wav.durationUs) / (window.endUs - window.startUs))}%" height="100%" viewBox="0 0 180 40" aria-hidden="true"><path stroke="currentColor" stroke-width="1.4" fill="none" d="${session.sound.peaks(asset)}"/></svg>`
-            : '—';
+            : session.subtitlesOnly
+              ? '<span class="clipName">' +
+                escape(asset?.translation ?? e.evidence.target?.text ?? '') +
+                '</span>'
+              : '—';
           return `<button class="wave ${tone} ${key === e.key ? 'selected' : ''}" data-cue="${e.key}" data-lang="${l}" data-origin="${c.key}" style="left:${percent(window.startUs)};width:${percent(window.endUs - window.startUs)}" aria-label="${label(l)} · ${cueNumber(e.key)} · ${describe(e).title}" title="${escape(asset?.translation ?? describe(e).title)}">${wave}</button>`;
         })
         .join('');
@@ -313,7 +344,8 @@ function timeline() {
         const segment = previous && source ? session.original(lang, source) : session.segment(current());
         position = segment?.startUs ?? current().window!.startUs;
         render();
-        if (segment) void play(segment.asset, lang + '-' + (previous ? 'old' : 'new'), segment.startUs);
+        if (segment?.asset.wav)
+          void play(segment.asset, lang + '-' + (previous ? 'old' : 'new'), segment.startUs);
       }),
   );
   all('[data-listen]').forEach(
@@ -365,7 +397,9 @@ function queue() {
 function listening(e: Entry, previous: boolean) {
   const before = session.before(e);
   const asset = previous ? before?.asset : session.candidate(e);
-  if (!asset) return `<span class="missing">${t('No take', '暂无录音')}</span>`;
+  if (!asset)
+    return `<span class="missing">${session.subtitlesOnly ? t('Pending', '待处理') : t('No take', '暂无录音')}</span>`;
+  if (!asset.wav) return `<span class="words subtitleText">${escape(asset.translation)}</span>`;
   const sample = e.lang + '-' + (previous ? 'old' : 'new');
   const name = (previous ? t('Play old', '试听旧版') : t('Play new', '试听新版')) + ' ' + label(e.lang);
   return `<button data-sample="${sample}" class="audition ${previous ? 'before' : 'after'}" aria-label="${name}">
@@ -379,7 +413,9 @@ function inspector() {
   const d = describe(focus);
   const done = complete(key);
   const isGroup = blocked(key).length > 0;
-  const readonly = !session.canConfirm || Boolean(session.confirmed);
+  const readonly = Boolean(session.confirmed);
+  const canApprove = (e: Entry) => Boolean(session.decision(e)) && !session.drafts.has(id(e));
+  const groupReady = blocked(key).every(canApprove);
   const ambiguous = focus.action === 'AMBIGUOUS_CONFLICT' && session.demo;
   const swap = ambiguous && session.decision(focus)?.baseKey !== key;
   $('#inspector').innerHTML =
@@ -395,11 +431,34 @@ function inspector() {
         const checked = !needsReview(e) || session.accepted.has(id(e));
         return `<div class="comparison"><span class="localeName">${label(l)}${e.action === 'TIMING_CONFLICT' ? `<small>${timingLabel([e])}</small>` : ''}</span>
         ${listening(e, true)}${listening(e, false)}
-        <input type="checkbox" data-approve="${l}" aria-label="${t('Approve', '确认')} ${label(l)}" ${checked ? 'checked' : ''} ${readonly || !needsReview(e) ? 'disabled' : ''}></div>`;
+        <input type="checkbox" data-approve="${l}" aria-label="${t('Approve', '确认')} ${label(l)}" ${checked ? 'checked' : ''} ${readonly || !needsReview(e) || !canApprove(e) ? 'disabled' : ''}></div>`;
       })
       .join('')}
-    <div class="decision"><span>${done ? icon('check') + t('Reviewed', '已复核') : !session.canConfirm ? t('Add decisions.json with reviewed takes to enable confirmation.', '请添加包含已复核录音的 decisions.json 后再确认。') : t('Review text, voice and timing.', '请核对译文、配音和时长。')}</span>
-    ${isGroup && !readonly ? `<button class="primary" id="approveGroup">${done ? t('Next', '下一步') : t('Confirm these takes', '确认本组录音')}${icon('arrow')}</button>` : ''}</div>`;
+    <div id="editor"></div>
+    <div class="decision"><span>${done ? icon('check') + t('Reviewed', '已复核') : !groupReady ? t('Lock a choice for each language.', '请逐个语种锁定本句。') : session.subtitlesOnly ? t('Check wording and timing.', '请核对译文和时间。') : t('Review text, voice and timing.', '请核对译文、配音和时长。')}</span>
+    ${isGroup && !readonly && groupReady ? `<button class="primary" id="approveGroup">${done ? t('Next', '下一步') : session.subtitlesOnly ? t('Confirm subtitles', '确认字幕') : t('Confirm these takes', '确认本组录音')}${icon('arrow')}</button>` : ''}</div>`;
+  renderDecision($('#editor'), {
+    session,
+    entries: blocked(key),
+    lang,
+    t,
+    escape,
+    label,
+    timestamp,
+    play,
+    render,
+    choose: (selected) => select(key, selected),
+    staged: () => {
+      const entry = blocked(key).find((e) => e.lang === lang) ?? blocked(key)[0]!;
+      const checkbox = $<HTMLInputElement>('[data-approve="' + entry.lang + '"]');
+      checkbox.checked = false;
+      checkbox.disabled = true;
+      button('#approveGroup')?.remove();
+      $('.decision > span').textContent = t('Lock the edit before confirming.', '请先锁定修改，再确认。');
+      queue();
+      stats();
+    },
+  });
   all('[data-sample]').forEach(
     (el) =>
       (el.onclick = () => {
@@ -452,25 +511,28 @@ function inspector() {
     };
 }
 
+function stats() {
+  const summary = session.plan.summary;
+  $('#stats').innerHTML =
+    `<span class="green">${icon('check')} ${summary.reusable}/${summary.total} ${t('reused', '可复用')}</span><span class="${session.remaining ? 'amber' : 'green'}">${session.remaining} ${t('to review', '待复核')}</span>`;
+}
 function render() {
   const summary = session.plan.summary;
-  $('#monitorToggle').hidden = !session.demo;
-  if (!session.demo) $('#monitor').hidden = true;
+  $('#monitorToggle').hidden = !session.project.baseMaster.media || !session.project.revisedMaster.media;
   $('#projectName').textContent =
     (session.demo ? t('Checkout course', '结算课程') : t('Local project', '本地工程')) +
     ' · ' +
     session.languages.length +
-    t(' languages', ' 种语言') +
+    t(session.languages.length === 1 ? ' language' : ' languages', ' 种语言') +
     ' · ' +
     summary.total +
-    t(' takes', ' 条录音');
-  $('#stats').innerHTML =
-    `<span class="green">${icon('check')} ${summary.reusable}/${summary.total} ${t('reused', '可复用')}</span><span class="${session.remaining ? 'amber' : 'green'}">${session.remaining} ${t('to review', '待复核')}</span>`;
+    (session.subtitlesOnly ? t(' subtitles', ' 条字幕') : t(' takes', ' 条录音'));
+  stats();
   $('#listen').innerHTML = session.languages
     .map((l) => `<option value="${l}" ${lang === l ? 'selected' : ''}>${label(l)}</option>`)
     .join('');
   button('#export').disabled = false;
-  button('#play').disabled = false;
+  button('#play').disabled = session.subtitlesOnly && !session.project.revisedMaster.media;
   timeline();
   queue();
   if (current()) inspector();
@@ -501,10 +563,15 @@ function openDownloads() {
             '决议已锁定。请把计划和 project.json 放在同一目录。',
           )
         : can
-          ? t(
-              'Confirm the selected translations, recordings and timing. This locks the review for the local build.',
-              '请确认所选译文、录音及时间。确认后将锁定这份决议，用于本地合成。',
-            )
+          ? session.subtitlesOnly
+            ? t(
+                'Confirm text and timing only. No audio will be approved.',
+                '只确认译文和时间，不会批准录音。',
+              )
+            : t(
+                'Confirm the selected translations, recordings and timing. This locks the review for the local build.',
+                '请确认所选译文、录音及时间。确认后将锁定这份决议，用于本地合成。',
+              )
           : t(
               'Review the remaining takes to unlock subtitles and a confirmed plan.',
               '完成剩余复核后即可导出字幕和确认计划。',
@@ -512,6 +579,7 @@ function openDownloads() {
     }</p>
     ${!signed && can ? `<form id="sign"><label>${t('Reviewer name', '复核人姓名')}<input id="reviewer" required maxlength="100" autocomplete="off"></label><button type="submit" class="primary">${icon('lock')}${t('Lock and confirm', '锁定并确认')}</button></form>` : ''}
     <div class="links"><button id="savePlan">${icon('download')}${signed ? 'confirmed.json' : 'plan.json'}</button>
+    ${!signed && !session.demo && session.decisions.length && !session.drafts.size ? '<button id="saveDecisions">decisions.json</button>' : ''}
     ${signed ? session.languages.map((l) => `<button data-save="${l}">${icon('download')}${l}.srt</button>`).join('') : ''}</div>
     <p id="exportError" role="status"></p>`;
   button('#savePlan').onclick = () =>
@@ -519,6 +587,9 @@ function openDownloads() {
       signed ? 'confirmed.json' : 'plan.json',
       JSON.stringify(signed ?? session.plan, null, 2) + '\n',
     );
+  if ($('#saveDecisions'))
+    button('#saveDecisions').onclick = () =>
+      download('decisions.json', JSON.stringify(session.decisions, null, 2) + '\n');
   if ($('#sign'))
     $('#sign').onsubmit = async (ev) => {
       ev.preventDefault();
@@ -567,13 +638,27 @@ async function open(files?: FileList) {
     return response.arrayBuffer();
   };
   try {
-    const next = await Session.load(read, !files, (p) => (files ? items.has(p) : p === 'decisions.json'));
+    const next = await Session.load(
+      read,
+      !files,
+      (p) => (files ? items.has(p) : p === 'decisions.json'),
+      [...items.keys()],
+    );
     if (request !== loading) {
       next.sound.dispose();
       return;
     }
     stop();
     session?.sound.dispose();
+    for (const node of all('.screen video')) {
+      const video = node as HTMLVideoElement;
+      video.pause();
+      if (video.src) URL.revokeObjectURL(video.src);
+      video.removeAttribute('src');
+      video.load();
+    }
+    $('#monitor').hidden = true;
+    button('#monitorToggle').setAttribute('aria-expanded', 'false');
     session = next;
     ready = true;
     key = session.groups[0] ?? session.project.revisedMaster.cues[0]?.key ?? '';
@@ -610,11 +695,13 @@ $('#monitorToggle').onclick = async () => {
       all('[data-preview]').map(async (screen) => {
         const video = screen.querySelector('video')!;
         if (video.src) return;
-        const response = await fetch(
-          './course/' + (screen.dataset.preview === 'old' ? 'course' : 'revised') + '.mp4',
-        );
-        if (!response.ok) throw new Error('video');
-        const url = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: 'video/mp4' }));
+        const media = (
+          screen.dataset.preview === 'old' ? session.project.baseMaster : session.project.revisedMaster
+        ).media!;
+        const owner = session;
+        const bytes = await owner.read(media.path);
+        if (session !== owner) throw new Error('Project changed');
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
         await new Promise<void>((resolve, reject) => {
           video.onloadedmetadata = () => resolve();
           video.onerror = () => reject(new Error('video'));
@@ -642,12 +729,9 @@ all('[data-preview]').forEach(
         return;
       }
       const e = current();
-      const take = previous
-        ? session.original(
-            lang,
-            session.project.baseMaster.cues.find((c) => c.key === key)!,
-          )
-        : session.segment(e);
+      if (!e) return;
+      const source = session.before(e)?.cue;
+      const take = previous ? (source ? session.original(lang, source) : undefined) : session.segment(e);
       if (take) {
         old = previous;
         render();

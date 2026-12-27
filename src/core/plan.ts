@@ -20,6 +20,7 @@ export async function createPlan(input: unknown): Promise<Plan> {
   const project = structuredClone(parseProject(input));
   return {
     schema: 'revcut.plan.v1',
+    ...(project.reviewMode ? { reviewMode: project.reviewMode } : {}),
     baseMasterHash: await hash(project.baseMaster),
     revisedMasterHash: await hash(project.revisedMaster),
     projectHash: await hash(project),
@@ -75,10 +76,11 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
       throw new Error('Duplicate or unlocked decision: ' + pair(d));
     pending.set(pair(d), d);
   }
+  const textOnly = project.reviewMode === 'subtitles';
   const oldHashes = new Set(
     Object.values(project.localizedTracks)
       .flat()
-      .map((a) => a.wav.sha256),
+      .flatMap((a) => (a.wav ? [a.wav.sha256] : [])),
   );
   const claimed = new Set<string>();
   const resolved: Resolved[] = [];
@@ -114,9 +116,12 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
     if (before?.lockedByHuman && d?.replacement)
       throw new Error('Human lock protects this take: ' + name);
     const take = d?.replacement ?? before;
-    if (!take) throw new Error('A new recording is required: ' + name);
+    if (!take)
+      throw new Error(
+        (textOnly ? 'A translation is required: ' : 'A new recording is required: ') + name,
+      );
     if (d?.replacement) {
-      validateTake(take, target!);
+      validateTake(take, target!, textOnly);
       if (
         take.baseKey !== (candidate?.cue.key ?? e.key) ||
         !take.lockedByHuman ||
@@ -124,18 +129,19 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
       )
         throw new Error('Expected a locked new revision: ' + name);
     }
-    if (
-      changed &&
-      (!d?.replacement ||
-        oldHashes.has(take.wav.sha256) ||
-        (wordsChanged && before && wording(take.translation) === wording(before.translation)))
-    ) {
+    const newWording = before && wording(take.translation) !== wording(before.translation);
+    if (changed && (!d?.replacement || (wordsChanged && before && !newWording)))
+      throw new Error(
+        (textOnly
+          ? 'Changed dialogue needs a new translation: '
+          : 'Changed dialogue needs new translation and recording: ') + name,
+      );
+    if (!textOnly && (!take.wav || ((changed || newWording) && oldHashes.has(take.wav.sha256))))
       throw new Error('Changed dialogue needs new translation and recording: ' + name);
-    }
-    if (!take.textApproved || !take.voiceApproved || (!take.timingApproved && !d?.window))
+    if (!take.textApproved || (!textOnly && !take.voiceApproved) || (!take.timingApproved && !d?.window))
       throw new Error('Missing independent approvals: ' + name);
     const window = d?.window ?? e.window!;
-    validateWindow(project, e, indices.get(e.key)!, window, take.wav.durationUs);
+    validateWindow(project, e, indices.get(e.key)!, window, take.wav?.durationUs ?? 0);
     const previous = resolved.at(-1);
     if (previous?.lang === e.lang && previous.endUs > window.startUs)
       throw new Error('Overlapping cues: ' + name);
@@ -145,7 +151,7 @@ export function resolveEntries(project: Project, entries: Entry[], decisions: De
       ...window,
       asset: take,
       reasonCode: e.reasonCode,
-      ...(changed && before ? { superseded: before.wav } : {}),
+      ...((changed || newWording) && before?.wav ? { superseded: before.wav } : {}),
     });
   }
   if (pending.size) throw new Error('Decision does not match an open conflict');
@@ -184,7 +190,7 @@ export async function validatePlan(project: Project, plan: Plan) {
 export function report(plan: Plan) {
   const { total, reusable, reuseRate, needsReview, archived } = plan.summary;
   return [
-    '# RevCut · revision review',
+    plan.reviewMode ? '# RevCut · subtitle review only' : '# RevCut · revision review',
     '',
     reusable +
       '/' +

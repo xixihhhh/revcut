@@ -1,11 +1,12 @@
 import { chromium } from 'playwright-core';
 import { strict as assert } from 'node:assert';
-import { mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { apply, verify, validatePlan, parseProject, serializeSrt, subtitles } from '../dist/index.js';
 
-const url = process.env.REVCUT_URL ?? 'http://127.0.0.1:4288/revcut/';
-const host = process.env.REVCUT_URL ? null : (await import('./serve.mjs')).server;
+const local = process.env.REVCUT_URL ? null : await import('./serve.mjs');
+const url = process.env.REVCUT_URL ?? local.url;
+const host = local?.server;
 mkdirSync('output/playwright', { recursive: true });
 const root = mkdtempSync(resolve('output/playwright/run-'));
 const browser = await chromium.launch({
@@ -39,6 +40,120 @@ const checkWidth = async (page) => {
   const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   assert.ok(widths[0] <= widths[1], 'Overflow ' + widths);
 };
+async function localReview(page, width, textOnly) {
+  const folder = join(root, (textOnly ? 'subtitles-' : 'recordings-') + width);
+  mkdirSync(folder);
+  const working = structuredClone(project);
+  working.localizedTracks = { en: working.localizedTracks.en };
+  if (textOnly) {
+    working.reviewMode = 'subtitles';
+    delete working.baseMaster.media;
+    delete working.revisedMaster.media;
+    for (const asset of working.localizedTracks.en) {
+      delete asset.wav;
+      asset.voiceApproved = false;
+    }
+  } else {
+    for (const item of ['en', 'course.mp4', 'revised.mp4'])
+      cpSync(join('examples/course', item), join(folder, item), { recursive: true });
+  }
+  const local = parseProject(working);
+  writeFileSync(join(folder, 'project.json'), JSON.stringify(local));
+  await page.setInputFiles('#files', folder);
+  const form = page.locator('#resolution');
+  await form.waitFor({ timeout: 15000 });
+  await page.waitForFunction(
+    (kind) => document.getElementById('projectName').textContent.includes(kind),
+    textOnly ? '9 subtitles' : '9 takes',
+  );
+  assert.equal(await page.locator('#notice').isVisible(), false);
+  await checkWidth(page);
+  if (!textOnly) {
+    await page.click('#monitorToggle');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('video')].every((v) => v.readyState >= 2),
+    );
+    await page.click('#monitorToggle');
+  }
+  const lock = async () => {
+    await page.click('#lockChoice');
+    await page.locator('#approveGroup').waitFor({ timeout: 5000 });
+  };
+  const words = form.locator('[name=translation]');
+  const audio = form.locator('[name=path]');
+  assert.equal(await audio.count(), textOnly ? 0 : 1);
+  await page.click('#lockChoice');
+  await page.locator('.choiceError:not(:empty)').waitFor({ timeout: 5000 });
+  await words.fill('Save twenty percent.');
+  if (!textOnly) {
+    await audio.selectOption('en/11.wav');
+    const count = await page.evaluate(() => window.scheduled.length);
+    await page.click('#hearChoice');
+    await page.waitForFunction((n) => window.scheduled.length > n, count);
+  }
+  await lock();
+  if (!textOnly) {
+    await page.click('[data-select="4"]');
+    await words.fill('Check details.');
+    await audio.selectOption('en/10.wav');
+    await lock();
+  }
+  await page.click('[data-select="3"]');
+  const candidate = form.locator('select[name=baseKey]');
+  assert.equal(await candidate.inputValue(), '');
+  await candidate.selectOption('6');
+  assert.equal(await words.inputValue(), 'Thanks.');
+  await checkWidth(page);
+  await page.screenshot({
+    path: join(root, 'choices-' + width + '-' + (textOnly ? 'text' : 'audio') + '.png'),
+    fullPage: true,
+  });
+  await lock();
+  await page.click('[data-select="6"]');
+  await candidate.selectOption('6');
+  await page.click('#lockChoice');
+  await page.locator('.choiceError:not(:empty)').waitFor({ timeout: 5000 });
+  await candidate.selectOption('3');
+  await lock();
+  await page.click('#clearChoice');
+  assert.equal(await candidate.inputValue(), '');
+  assert.equal(await page.locator('#approveGroup').count(), 0);
+  await candidate.selectOption('3');
+  await lock();
+  await page.click('[data-select="7"]');
+  await words.fill('Unconfirmed wording');
+  await page.click('#export');
+  assert.equal(await page.locator('#sign').count(), 0);
+  await page.click('.close');
+  await words.fill('Save twenty percent.');
+  await lock();
+  await page.click('#export');
+  await page.fill('#reviewer', 'Offline editor');
+  await page.click('#sign button');
+  await page.locator('[data-save="en"]').waitFor({ timeout: 5000 });
+  const plan = JSON.parse(await save(page, '#savePlan', 'confirmed.json'));
+  const lines = await validatePlan(local, plan);
+  assert.equal(lines.length, 9);
+  assert.ok(plan.confirmation.decisions.every((d) => d.lockedByHuman === true));
+  assert.equal(await save(page, '[data-save="en"]', 'en.srt'), serializeSrt(subtitles(lines, 'en')));
+  const out = join(folder, 'delivery');
+  if (textOnly) {
+    assert.equal(plan.reviewMode, 'subtitles');
+    assert.ok(lines.every((line) => !line.asset.voiceApproved && !line.asset.wav));
+    await assert.rejects(() => apply(local, plan, folder, out), /subtitles only/);
+  } else {
+    await apply(local, plan, folder, out);
+    const verified = await verify(local, plan, folder, out);
+    assert.equal(verified.tracks[0].cues.length, 9);
+  }
+  await page.click('.close');
+  assert.equal(await form.count(), 0);
+  log(
+    width +
+      ' offline project without decisions.json → edit, choose, lock, export and verify ' +
+      (textOnly ? 'subtitles only' : 'audio and text'),
+  );
+}
 try {
   for (const [w, h] of [
     [1440, 1024],
@@ -191,6 +306,8 @@ try {
     await page.waitForFunction(() => window.scheduled[0]?.nonzero === true);
     await page.screenshot({ path: join(root, 'offline-' + w + '.png') });
     log(w + ' offline reload, offline audio, 503 for non-navigation');
+    if (w === 1440) await localReview(page, w, false);
+    await localReview(page, w, true);
     await context.close();
   }
   assert.deepEqual(errors, []);

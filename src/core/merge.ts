@@ -109,7 +109,8 @@ function decide(
   );
   const single = candidates.length === 1 ? candidates[0] : undefined;
   const asset = single?.asset;
-  const overrunUs = Math.max(0, (asset?.wav.durationUs ?? 0) - width(window));
+  const textOnly = project.reviewMode === 'subtitles';
+  const overrunUs = Math.max(0, (asset?.wav?.durationUs ?? 0) - width(window));
   const evidence: Entry['evidence'] = {
     target,
     candidates,
@@ -134,27 +135,29 @@ function decide(
     approvals: flags,
     evidence: { ...evidence, options },
   });
-  if (!candidates.length) return entry('ADD_REQUIRED', 'NO_MATCH', approvals(), ['record']);
+  if (!candidates.length)
+    return entry('ADD_REQUIRED', 'NO_MATCH', approvals(), [textOnly ? 'translate' : 'record']);
   if (identity === 'uncertain' || !single)
     return entry(
       'AMBIGUOUS_CONFLICT',
       'REPEATED_OR_UNCERTAIN',
       { ...approvals(), lockedByHuman: candidates.some((c) => c.asset?.lockedByHuman) },
-      ['select-candidate', 'record'],
+      ['select-candidate', textOnly ? 'translate' : 'record'],
     );
-  if (!asset) return entry('ADD_REQUIRED', 'MISSING_ASSET', approvals(), ['record']);
+  if (!asset)
+    return entry('ADD_REQUIRED', 'MISSING_ASSET', approvals(), [textOnly ? 'translate' : 'record']);
   const change = changeReason(single.cue, target);
   if (change)
     return entry('REVOKE_APPROVAL', change, { ...approvals(), lockedByHuman: inherited.lockedByHuman }, [
-      'translate-and-record',
+      textOnly ? 'translate' : 'translate-and-record',
     ]);
-  if (!inherited.textApproved || !inherited.voiceApproved)
+  if (!inherited.textApproved || (!textOnly && !inherited.voiceApproved))
     return entry('REVOKE_APPROVAL', 'UNAPPROVED', { ...inherited, timingApproved: false }, [
-      'review-take',
+      textOnly ? 'review-translation' : 'review-take',
     ]);
   if (overrunUs || overlapUs || !inherited.timingApproved) {
     const options = overrunUs ? ['shorten-translation', 're-record'] : ['review-window'];
-    if (overrunUs && !overlapUs && width(limits(cues, index, durationUs)) >= asset.wav.durationUs)
+    if (overrunUs && !overlapUs && width(limits(cues, index, durationUs)) >= (asset.wav?.durationUs ?? 0))
       options.push('borrow-silence');
     return entry(
       'TIMING_CONFLICT',

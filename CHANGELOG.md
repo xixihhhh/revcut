@@ -1,3 +1,13 @@
+# RevCut v0.2.0
+
+Released 2026-12-27
+
+- Stream verified PCM and independently check every sample and silence interval with bounded file handles. Added a 600-take, 30-minute regression under a 256-descriptor hard limit.
+- Read CutBridge logical dialogues, cross-shot fragments and native edits via the installed converter. Stable dialogue IDs survive a 100 ms translation of the program clock.
+- Review subtitles without WAVs and export approved SRT. Keep text-only approval separate from voice approval.
+- Choose candidates, translations, project recordings and timing in the offline desk. Export locked choices or a confirmed plan. Compare bound local master videos.
+- Add a read-only conflict gate, MCP installation metadata and contributor templates.
+
 # RevCut v0.1.0
 
 Released 2026-12-27 · [Review the sample](https://xixihhhh.github.io/revcut/) · [中文指南](https://github.com/xixihhhh/revcut/blob/main/README.zh-CN.md)

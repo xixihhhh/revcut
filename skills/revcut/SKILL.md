@@ -12,7 +12,7 @@ Use this skill for revision work with an old master, a new cut and reviewed lang
 Use Node.js 22.14 or newer. FFmpeg and ffprobe must be on PATH for rendering and verification. Use either the versioned release or the Homebrew tap.
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz
 revcut --version
 ```
 
@@ -30,7 +30,9 @@ brew install xixihhhh/tap/revcut
 
 ## Build only after explicit review
 
-A human can export `confirmed.json` from the [offline review desk](https://xixihhhh.github.io/revcut/) or confirm a reviewed decisions file with the CLI. Never self-confirm. When the user has provided the approved plan and requested a local build, use a fresh destination.
+Read CutBridge 1.0 and standalone dialogue tables directly. For native CapCut, FCPXML or OTIO inputs, use the installed CutBridge 0.5 converter via `--cutbridge PATH`. For a text-only comparison, import with `--subtitles-only` and use `export-srt` after the reviewer signs. Never treat a text review as voice approval.
+
+A human can select candidates, edit translations, adjust timing and lock individual choices without a prewritten decision file. A human can export `confirmed.json` from the [offline review desk](https://xixihhhh.github.io/revcut/) or confirm a reviewed decisions file with the CLI. Never self-confirm. When the user has provided the approved plan and requested a local build, use a fresh destination.
 
 ```sh
 revcut apply --project project.json --plan confirmed.json --out delivery

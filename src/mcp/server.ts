@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Plan } from '../spec/types.js';
 
 export async function serve(plan: Plan) {
-  const server = new McpServer({ name: 'revcut', version: '0.1.0' });
+  const server = new McpServer({ name: 'revcut', version: '0.2.0' });
   const annotations = {
     readOnlyHint: true,
     destructiveHint: false,

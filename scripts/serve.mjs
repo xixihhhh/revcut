@@ -35,4 +35,6 @@ export const server = createServer((request, response) => {
     response.end('Not found');
   }
 });
-server.listen(4288, '127.0.0.1', () => console.log('RevCut on http://127.0.0.1:4288/revcut/'));
+const port = Number(process.env.REVCUT_PORT ?? 4288);
+export const url = 'http://127.0.0.1:' + port + '/revcut/';
+server.listen(port, '127.0.0.1', () => console.log('RevCut on ' + url));

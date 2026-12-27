@@ -35,8 +35,9 @@ export function checkAsset(asset: Asset) {
   if (!text.trim() || /\n\s*\n|\0/.test(text) || text.includes('-->'))
     throw new Error('Unsafe subtitle: ' + asset.baseKey);
   if (
-    asset.wav.path.split('/').some((part) => !part || part === '..' || part === '.') ||
-    /[\\:\0]/.test(asset.wav.path)
+    asset.wav &&
+    (asset.wav.path.split('/').some((part) => !part || part === '..' || part === '.') ||
+      /[\\:\0]/.test(asset.wav.path))
   )
     throw new Error('WAV path must stay inside the project');
   let revision = 0;
@@ -71,10 +72,11 @@ export function parseProject(value: unknown): Project {
 }
 
 /** Reuse the same closed schema for externally supplied replacement takes. */
-export function validateTake(asset: Asset, cue: Cue) {
+export function validateTake(asset: Asset, cue: Cue, textOnly = false) {
   const master = { version: 'review', durationUs: cue.endUs, cues: [{ ...cue, key: asset.baseKey }] };
   parseProject({
     schema: 'revcut.project.v1',
+    ...(textOnly ? { reviewMode: 'subtitles' } : {}),
     baseMaster: master,
     revisedMaster: master,
     localizedTracks: { en: [asset] },

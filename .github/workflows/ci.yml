@@ -31,6 +31,12 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      - name: Check the prebuilt read-only Action
+        if: matrix.node == 24
+        run: |
+          npm run build:action
+          git diff --exit-code -- action/gate.cjs
+          npm run test:action
       - name: Stress 600 cues at RLIMIT_NOFILE=256
         if: matrix.node == 24
         run: python3 scripts/stress-course.py
@@ -40,13 +46,15 @@ jobs:
           git diff --exit-code -- docs examples
       - name: Exercise Chrome including offline review and rebuild
         if: matrix.node == 24
+        env:
+          REVCUT_PORT: "4313"
         run: npm run browser
       - name: Install a clean release package outside the checkout
         run: |
           npm pack --silent
           cd "$RUNNER_TEMP"
-          npm install --prefix revcut-install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/revcut-0.1.0.tgz"
+          npm install --prefix revcut-install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/revcut-0.2.0.tgz"
           export PATH="$RUNNER_TEMP/revcut-install/node_modules/.bin:$PATH"
-          test "$(revcut --version)" = 0.1.0
+          test "$(revcut --version)" = 0.2.0
           revcut demo --confirm "CI fixture"
           revcut verify --project revcut-demo/project.json --plan revcut-demo/confirmed.json --out revcut-demo/delivery

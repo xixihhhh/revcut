@@ -649,6 +649,7 @@ dialog {
 }
 #issues {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   padding: 0 8px 9px;
 }
@@ -1241,4 +1242,61 @@ dialog .links {
     transition: none !important;
     animation: none !important;
   }
+}
+
+#resolution {
+  margin-top: 12px;
+  border-block: 1px solid var(--edge);
+  padding: 15px 0;
+  display: grid;
+  gap: 12px;
+}
+#resolution label, .resolveTimes {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--label);
+  font-size: 13px;
+}
+#resolution select, #resolution input, #resolution textarea {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--type);
+  background: var(--deep);
+  border: 1px solid #405161;
+  border-radius: 6px;
+  padding: 9px 10px;
+}
+#resolution textarea {
+  font-size: 15px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.resolveHead, .recording {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.resolveHead { flex-wrap: wrap; }
+#resolution .resolveHead select {
+  width: auto;
+}
+.resolveTimes {
+  grid-template-columns: repeat(2, minmax(0,1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+.choiceError { color: #ffaaa5; font-size: 14px; }
+.choiceError:empty { display: none; }
+.subtitleText { font-size: 14px; padding: 6px 0; }
+#issues {
+  max-height: 62vh;
+  overflow-y: auto;
+}
+@media (max-width: 680px) {
+  .resolveTimes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #lockChoice { grid-column: 1 / -1; }
+  #resolution select, #resolution input, #resolution textarea { font-size: 16px; }
 }

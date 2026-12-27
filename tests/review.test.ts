@@ -22,7 +22,7 @@ describe('sealed review', () => {
       revision: 2,
       lockedByHuman: true,
       speaker: 'new host',
-      wav: { ...asset().wav, sha256: 'b'.repeat(64) },
+      wav: { ...asset().wav!, sha256: 'b'.repeat(64) },
     });
     await expect(confirmPlan(p, await createPlan(p), 'M', [decision({ replacement })])).rejects.toThrow(
       'translation',
@@ -97,7 +97,7 @@ describe('sealed review', () => {
   it('rejects old audio with a new path and translation', async () => {
     const p = example();
     const ds = choices();
-    ds.find((d) => d.key === '7')!.replacement!.wav.sha256 = p.localizedTracks.zh![6]!.wav.sha256;
+    ds.find((d) => d.key === '7')!.replacement!.wav!.sha256 = p.localizedTracks.zh![6]!.wav!.sha256;
     await expect(confirmPlan(p, await createPlan(p), 'M', ds)).rejects.toThrow('recording');
   });
   it('rejects stale price text even with new audio', async () => {
@@ -156,7 +156,7 @@ describe('sealed review', () => {
         replacement: asset({
           baseKey: 'new',
           lockedByHuman: true,
-          wav: { ...asset().wav, sha256: 'b'.repeat(64) },
+          wav: { ...asset().wav!, sha256: 'b'.repeat(64) },
         }),
       }),
     ]);

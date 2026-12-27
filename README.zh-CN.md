@@ -2,9 +2,23 @@
 
 **多语视频改版的三方合并工具。** 对照旧母片、新剪辑和已经审过的译文与配音，逐句判断哪些能跟着镜头移动，哪些需要重录，哪些必须由人裁决。
 
-[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.1.0](https://github.com/xixihhhh/revcut/releases/tag/v0.1.0) · [协议](src/spec/README.md)
+[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.2.0](https://github.com/xixihhhh/revcut/releases/tag/v0.2.0) · [协议](src/spec/README.md)
 
 [![RevCut 实际录屏，试听、复核并导出改版计划](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/?lang=zh)
+
+## v0.2 先审字幕，再交录音
+
+- 打开[离线审阅台](https://xixihhhh.github.io/revcut/?lang=zh)，选择项目文件夹。没有决议文件也能逐句选原录音、改译文、换工程内 WAV、调整时间。点击「锁定本句」保存该语种决议，处理完再导出确认计划。修改后需要重新确认。
+- 只有旧版译文时用 `--subtitles-only`。SRT 句数和毫秒时窗仍需与旧版台词一致。文字确认能导出字幕，不能批准配音或交付音轨。
+- 可直接读取 [CutBridge](https://github.com/xixihhhh/cutbridge) 视觉清单和 `cutbridge.dialogues.v1` 台词表。跨镜显示的片段会合为一句。安装 CutBridge 0.5 或传入 `--cutbridge /path/to/dist/cli.js` 后，也能导入可读的剪映草稿、FCPXML、`.fcpxmld` 和 OTIO。
+- [只读 PR 检查](action/README.md) 和[本地 MCP 服务](MCP.md) 都不会代替人审批。
+
+```sh
+revcut import --base old.fcpxmld --revised new.otio --track en=en.srt --subtitles-only
+revcut plan --project project.json --out review.json
+# 在审阅台中人工确认后，把 confirmed.json 与 project.json 放在一起
+revcut export-srt --plan confirmed.json --lang en --out revised.en.srt
+```
 
 ## 用 30 秒听出改版差异
 
@@ -26,13 +40,13 @@
 准备 Node.js 22.14 或更高版本，并让命令行能够找到 FFmpeg 和 ffprobe。以下命令从指定版本的发布包创建示例目录。
 
 ```sh
-npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz revcut demo
+npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz revcut demo
 ```
 
-长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
+长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz
 revcut --version
 ```
 
@@ -52,7 +66,7 @@ revcut export-manifest --plan confirmed.json --lang en --out shot-manifest.json
 
 也可以在审阅台中打开工程文件夹，逐项复核，点「锁定并确认」。把导出的 `confirmed.json` 放在 `project.json` 旁边，从 `apply` 开始执行。只想跑通内置样例和预置决议时，可用 `revcut demo --out another-demo --confirm "课程编辑"` 一次生成三条音轨。
 
-每种语言输出一个单声道 48 kHz PCM WAV 和一个 SRT，另有 `verification.json`。FFmpeg 按采样点放置录音，用静音补齐留白，不对人声加速。校验会重新读取字幕、探测音轨总时长，逐句比较声能、原录音采样和句间静音。请保留原工程和录音以备复验。构建失败不会交付半成品，重跑时请使用新的输出路径。
+每种语言输出一个单声道 48 kHz PCM WAV 和一个 SRT，另有 `verification.json`。新版本逐句读取录音并按绝对采样点写入连续音轨，用静音补齐留白。需要变更采样率或声道时调用 FFmpeg。[压力测试](scripts/stress-course.py) 在文件句柄硬上限为 256 时，逐样本核对 30 分钟、600 句课程的全部 86,400,000 个采样点。校验会重新读取字幕、探测音轨总时长，逐句比较声能、原录音采样和句间静音。请保留原工程和录音以备复验。构建失败不会交付半成品，重跑时请使用新的输出路径。
 
 ## 导入自己的素材
 
@@ -68,7 +82,7 @@ revcut plan --project project.json --out review.json
 
 - 自动沿用依赖稳定台词 ID 或唯一匹配的源区间。仅有相似台词或时间位置时会要求人工决议。暂不从压平的 MP4 推算原剪辑工程。
 - 时间使用微秒整数的左闭右开区间。可用时长受淡入淡出和邻句约束。输入支持单声道或双声道 16 位 PCM WAV，每种语言合成一条无重叠的对白轨。
-- 计划逐句记录 `reasonCode` 和 `evidence`。用 `--out -` 只输出 JSON。每个阻断项都需要[人工决议](examples/course/decisions.json)。网页可打开本地工程并试听已提供的候选，缺少配套决议时仅供查看。
+- 计划逐句记录 `reasonCode` 和 `evidence`。用 `--out -` 只输出 JSON。每个阻断项都需要[人工决议](examples/course/decisions.json)。网页可直接从已选文件夹中挑选候选录音和保存人工选择。
 - 两版时间线和完整工程各有摘要。可加 `media.path` 和 `media.sha256` 绑定母片实物。每次合成都重新核对计划。摘要负责识别变动，复核人身份由填写者声明，请把可信原件纳入版本管理。
 - 清单导出包含 `source_tool=revcut`、原素材区间、成片绝对时间字幕和每镜审批来源。编辑器可能要求重新关联本地素材。清单面向对白镜头，未覆盖任意特效、转场和完整剪辑轨道。
 

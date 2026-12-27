@@ -48,11 +48,13 @@ export interface Asset extends Approval {
   translation: string;
   revision: number;
   speaker: string;
-  wav: Wav;
+  /** Absent only in an explicitly subtitle-only review. */
+  wav?: Wav;
   history?: Revision[];
 }
 export interface Project {
   schema: 'revcut.project.v1';
+  reviewMode?: 'subtitles';
   baseMaster: Master;
   revisedMaster: Master;
   localizedTracks: Record<string, Asset[]>;
@@ -118,6 +120,7 @@ export interface Decision {
 }
 export interface Plan {
   schema: 'revcut.plan.v1';
+  reviewMode?: 'subtitles';
   baseMasterHash: string;
   revisedMasterHash: string;
   projectHash: string;

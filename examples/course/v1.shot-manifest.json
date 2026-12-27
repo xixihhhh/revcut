@@ -29,7 +29,8 @@
         {
           "start_s": 2,
           "end_s": 4.2,
-          "text": "欢迎来到结算课。"
+          "text": "欢迎来到结算课。",
+          "dialogue_id": "course-1"
         }
       ],
       "extensions": {
@@ -54,7 +55,8 @@
         {
           "start_s": 4.4,
           "end_s": 6.3,
-          "text": "请选择课程。"
+          "text": "请选择课程。",
+          "dialogue_id": "course-2"
         }
       ],
       "extensions": {
@@ -97,7 +99,8 @@
         {
           "start_s": 8.6,
           "end_s": 11.2,
-          "text": "请仔细核对课程详情。"
+          "text": "请仔细核对课程详情。",
+          "dialogue_id": "course-4"
         }
       ],
       "extensions": {
@@ -119,7 +122,8 @@
         {
           "start_s": 11.4,
           "end_s": 13.2,
-          "text": "输入优惠码。"
+          "text": "输入优惠码。",
+          "dialogue_id": "course-5"
         }
       ],
       "extensions": {
@@ -162,7 +166,8 @@
         {
           "start_s": 15.5,
           "end_s": 17.5,
-          "text": "现在打九折。"
+          "text": "现在打九折。",
+          "dialogue_id": "course-7"
         }
       ],
       "extensions": {
@@ -184,7 +189,8 @@
         {
           "start_s": 17.7,
           "end_s": 19.5,
-          "text": "确认订单。"
+          "text": "确认订单。",
+          "dialogue_id": "course-8"
         }
       ],
       "extensions": {
@@ -206,7 +212,8 @@
         {
           "start_s": 19.7,
           "end_s": 21.8,
-          "text": "学习愉快。"
+          "text": "学习愉快。",
+          "dialogue_id": "course-9"
         }
       ],
       "extensions": {

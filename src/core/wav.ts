@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, fstatSync, openSync, readSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pcmLayout } from './pcm.js';
 import { durationUs, RATE } from './time.js';
 import type { Project, Resolved, Wav } from '../spec/types.js';
 
@@ -9,45 +10,8 @@ export const sha256 = (data: Buffer) => createHash('sha256').update(data).digest
 
 /** Read the actual RIFF chunks. LIST and other ancillary chunks can precede data. */
 export function readPcm(bytes: Buffer) {
-  const name = (i: number) => bytes.toString('ascii', i, i + 4);
-  if (
-    bytes.length < 44 ||
-    name(0) !== 'RIFF' ||
-    name(8) !== 'WAVE' ||
-    bytes.readUInt32LE(4) + 8 !== bytes.length
-  )
-    throw new Error('Invalid or truncated RIFF/WAVE');
-  let rate = 0,
-    channels = 0;
-  let pcm: Buffer | undefined;
-  for (let pos = 12; pos < bytes.length;) {
-    if (pos + 8 > bytes.length) throw new Error('Truncated WAV chunk');
-    const size = bytes.readUInt32LE(pos + 4);
-    const data = pos + 8;
-    if (data + size > bytes.length) throw new Error('Truncated WAV data');
-    if (name(pos) === 'fmt ') {
-      if (rate || size < 16 || bytes.readUInt16LE(data) !== 1 || bytes.readUInt16LE(data + 14) !== 16)
-        throw new Error('Use 16-bit PCM WAV');
-      channels = bytes.readUInt16LE(data + 2);
-      rate = bytes.readUInt32LE(data + 4);
-      if (
-        ![1, 2].includes(channels) ||
-        rate < 8000 ||
-        rate > 192000 ||
-        bytes.readUInt16LE(data + 12) !== channels * 2 ||
-        bytes.readUInt32LE(data + 8) !== channels * 2 * rate
-      )
-        throw new Error('Invalid sample rate or channel layout');
-    }
-    if (name(pos) === 'data') {
-      if (pcm) throw new Error('Multiple WAV data chunks');
-      pcm = bytes.subarray(data, data + size);
-    }
-    pos = data + size + (size % 2);
-  }
-  if (!pcm?.length || !rate || pcm.length % (2 * channels))
-    throw new Error('Missing PCM or partial sample');
-  const frames = pcm.length / (channels * 2);
+  const { rate, channels, frames, offset, length } = pcmLayout(bytes);
+  const pcm = bytes.subarray(offset, offset + length);
   return { rate, channels, frames, pcm, durationUs: durationUs(frames, rate) };
 }
 
@@ -91,6 +55,7 @@ export function inspectTake(root: string, path: string): Wav {
   return { path, sha256: sha256(bytes), durationUs: readPcm(bytes).durationUs };
 }
 export function checkedSelection(root: string, line: Resolved) {
+  if (!line.asset.wav) throw new Error('Audio delivery requires checked recordings.');
   const bytes = checkedAudio(root, line.asset.wav);
   if (line.superseded) {
     const old = readPcm(checkedAudio(root, line.superseded));

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.xixihhhh/revcut",
+  "title": "RevCut",
+  "description": "Review translation and dubbing conflicts between two local edits without modifying the project.",
+  "version": "0.2.0",
+  "repository": {
+    "source": "github",
+    "url": "https://github.com/xixihhhh/revcut"
+  },
+  "websiteUrl": "https://github.com/xixihhhh/revcut/blob/v0.2.0/MCP.md"
+}

@@ -1,0 +1,35 @@
+name: RevCut Revision Check
+author: xixihhhh
+description: Block unresolved subtitle and dub conflicts. Only aggregate counts leave the check.
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  input:
+    description: Workspace-relative project JSON file
+    required: true
+  mode:
+    description: plan only
+    default: plan
+    required: false
+outputs:
+  status:
+    description: pass, fail, unverified or error
+    value: ${{ steps.check.outputs.status }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24.22.3"
+        package-manager-cache: false
+    - id: check
+      shell: bash
+      env:
+        NODE_OPTIONS: ""
+        NODE_PATH: ""
+        PROOF_INPUT: ${{ inputs.input }}
+        PROOF_MODE: ${{ inputs.mode }}
+      run: |
+        set -euo pipefail
+        node "$GITHUB_ACTION_PATH/action/runner.cjs"

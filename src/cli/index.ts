@@ -10,6 +10,8 @@ import {
   exportManifest,
   importProject,
   parseProject,
+  serializeSrt,
+  subtitles,
   report,
   validatePlan,
   verify,
@@ -18,19 +20,21 @@ import type { Plan, Project } from '../spec/types.js';
 import { checkMasters, checkedAudio, checkedSelection } from '../core/wav.js';
 
 const course = fileURLToPath(new URL('../../examples/course/', import.meta.url));
-const help = `RevCut 0.1.0 · three-way merge for multilingual video revisions
+const help = `RevCut 0.2.0 · three-way merge for multilingual video revisions
 
   revcut demo [--out revcut-demo] [--confirm NAME]
-  revcut import --base OLD --revised NEW --track en=en.srt --wav-dir . [--approved] [--project project.json]
+  revcut import --base OLD --revised NEW --track en=en.srt [--wav-dir . | --subtitles-only] [--cutbridge PATH] [--approved] [--project project.json]
   revcut plan [--project project.json] [--out plan.json] [--report diff.md]
               [--plan DRAFT --decisions decisions.json --confirm NAME]
   revcut apply --plan confirmed.json [--project project.json] [--out delivery]
   revcut verify --plan confirmed.json [--project project.json] [--out delivery]
+  revcut export-srt --plan confirmed.json --lang en [--out en.srt]
   revcut export-manifest --plan confirmed.json --lang en [--source VIDEO] [--out shot-manifest.json]
   revcut mcp [--project project.json] [--plan confirmed.json]
   revcut --version | --help
 
-Import accepts shot-manifest v1.0 or SRT masters. Repeat --track for more languages.
+Import accepts shot-manifest v1.0, dialogues.v1 or SRT. For CapCut, FCPXML and OTIO, install CutBridge 0.5.
+Use --subtitles-only for text review without WAV files. This cannot approve dubbing. Repeat --track for more languages.
 Put individual PCM WAV files under WAV-DIR/LANG/KEY.wav. Only attest --approved
 for previously reviewed source assets. Plan never confirms without --confirm NAME.
 Use a fresh output path. Apply and verify need FFmpeg and ffprobe in PATH.
@@ -52,7 +56,7 @@ function writePlan(path: string, plan: Plan, review?: string) {
 function validateAudio(project: Project, root: string) {
   checkMasters(project, root);
   for (const list of Object.values(project.localizedTracks))
-    for (const asset of list) checkedAudio(root, asset.wav);
+    for (const asset of list) if (asset.wav) checkedAudio(root, asset.wav);
 }
 
 export async function main(args: string[]) {
@@ -73,17 +77,31 @@ export async function main(args: string[]) {
       revised: { type: 'string' },
       track: { type: 'string', multiple: true },
       'wav-dir': { type: 'string' },
+      'subtitles-only': { type: 'boolean' },
+      'text-only': { type: 'boolean' },
+      cutbridge: { type: 'string' },
       approved: { type: 'boolean' },
     },
     allowPositionals: true,
     strict: true,
   });
   const [command] = positionals;
-  if (options.version) return console.log('0.1.0');
+  if (options.version) return console.log('0.2.0');
   if (options.help || !command || command === 'help') return console.log(help);
   const allowed: Record<string, string[]> = {
     demo: ['out', 'confirm'],
-    import: ['base', 'revised', 'track', 'wav-dir', 'approved', 'project'],
+    import: [
+      'base',
+      'revised',
+      'track',
+      'wav-dir',
+      'subtitles-only',
+      'text-only',
+      'cutbridge',
+      'approved',
+      'project',
+    ],
+    'export-srt': ['project', 'out', 'plan', 'lang'],
     plan: ['project', 'out', 'report', 'plan', 'decisions', 'confirm'],
     apply: ['project', 'out', 'plan'],
     verify: ['project', 'out', 'plan'],
@@ -127,6 +145,9 @@ export async function main(args: string[]) {
   if (command === 'import') {
     if (!options.base || !options.revised || !options.track?.length)
       throw new Error('Pass --base, --revised and --track');
+    const subtitlesOnly = options['subtitles-only'] || options['text-only'] || false;
+    if (subtitlesOnly && options['wav-dir'])
+      throw new Error('Choose either --wav-dir or --subtitles-only.');
     const project = importProject(
       options.base,
       options.revised,
@@ -134,6 +155,7 @@ export async function main(args: string[]) {
       options['wav-dir'] ?? '.',
       root,
       options.approved ?? false,
+      { subtitlesOnly, ...(options.cutbridge ? { cutbridge: options.cutbridge } : {}) },
     );
     write(projectPath, json(project));
     return console.log(projectPath);
@@ -159,17 +181,25 @@ export async function main(args: string[]) {
           options.decisions ? read(options.decisions) : [],
         )
       : input;
-    if (plan.confirmation)
+    if (plan.confirmation && !project.reviewMode)
       for (const line of await validatePlan(project, plan)) checkedSelection(root, line);
     const out = options.out ?? (plan.confirmation ? 'confirmed.json' : 'plan.json');
     if (out !== '-') writePlan(out, plan, options.report);
     return console.log(json(plan).trimEnd());
   }
-  if (command === 'export-manifest') {
+  if (command === 'export-srt' || command === 'export-manifest') {
     if (!options.lang) throw new Error('Choose a language with --lang');
     checkMasters(project, root);
     const lines = await validatePlan(project, input);
-    for (const line of lines) checkedSelection(root, line);
+    if (!project.reviewMode) for (const line of lines) checkedSelection(root, line);
+    if (!Object.hasOwn(project.localizedTracks, options.lang)) throw new Error('Unknown language');
+    if (command === 'export-srt') {
+      const content = serializeSrt(subtitles(lines, options.lang));
+      const path = options.out ?? options.lang + '.srt';
+      if (path === '-') process.stdout.write(content);
+      else write(path, content);
+      return;
+    }
     const manifest = exportManifest(project.revisedMaster, lines, options.lang, options.source);
     const out = options.out ?? 'shot-manifest.json';
     if (out !== '-') write(out, json(manifest));

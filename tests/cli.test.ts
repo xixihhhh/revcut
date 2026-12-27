@@ -19,7 +19,7 @@ describe('executable and MCP host boundaries', () => {
   const run = (...args: string[]) =>
     spawnSync(join(temp, 'revcut'), args, { encoding: 'utf8', cwd: temp });
   it('works behind a symlink and rejects typos', () => {
-    expect(run('--version').stdout.trim()).toBe('0.1.0');
+    expect(run('--version').stdout.trim()).toBe('0.2.0');
     expect(run('--help').stdout).toContain('export-manifest');
     expect(run('apply', '--force').status).not.toBe(0);
     expect(run('plan', '--approved').status).not.toBe(0);

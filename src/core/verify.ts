@@ -82,6 +82,10 @@ function verifyLanguage(root: string, out: string, lang: string, lines: Resolved
 
 /** No reliance on builder receipts. Read the published subtitles, probe every stem and compare PCM. */
 export async function verify(project: Project, plan: Plan, root: string, out: string) {
+  if (project.reviewMode === 'subtitles')
+    throw new Error(
+      'This review covers subtitles only. Use export-srt or supply recordings in a new project.',
+    );
   const resolved = await validatePlan(project, plan);
   checkMasters(project, root);
   return {

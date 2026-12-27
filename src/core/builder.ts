@@ -77,6 +77,10 @@ function render(lang: string, lines: Resolved[], durationUs: number, root: strin
 }
 
 export async function apply(project: Project, plan: Plan, root: string, directory: string) {
+  if (project.reviewMode === 'subtitles')
+    throw new Error(
+      'This review covers subtitles only. Use export-srt or supply recordings in a new project.',
+    );
   const lines = await validatePlan(project, plan);
   checkMasters(project, root);
   const out = resolve(directory);

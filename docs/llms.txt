@@ -11,4 +11,4 @@ Compare two master timelines and approved per-language assets. Stable IDs or uni
 - [Agent skill](https://github.com/xixihhhh/revcut/blob/main/skills/revcut/SKILL.md)
 - [Supply chain and disclosure](https://github.com/xixihhhh/revcut/blob/main/SECURITY.md)
 
-Inputs include shot-manifest v1.0, SRT and PCM WAV. Outputs include a review plan, Markdown diff, WAV stems, SRT and an interoperability manifest. Node.js 22.14+, FFmpeg and ffprobe are required to rebuild and verify local media. MIT.
+Import CutBridge shot-manifest 1.0 or cutbridge.dialogues.v1 directly. The installed CutBridge CLI converts CapCut/Jianying, FCPXML bundles and OTIO. Use --subtitles-only for a text review without WAVs. A human selects candidate lines and recordings, edits translations and locks the plan in the local desk. Unresolved decisions block delivery. Outputs include a review plan, Markdown diff, WAV stems, SRT and an interoperability manifest. Node.js 22.14+, FFmpeg and ffprobe are required to rebuild and verify local media. MIT.

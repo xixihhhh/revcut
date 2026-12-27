@@ -27,6 +27,9 @@
           "$ref": "#/definitions/asset"
         }
       }
+    },
+    "reviewMode": {
+      "const": "subtitles"
     }
   },
   "required": [
@@ -100,7 +103,7 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
         },
         "text": {
           "type": "string",
@@ -243,7 +246,6 @@
         "translation",
         "revision",
         "speaker",
-        "wav",
         "textApproved",
         "voiceApproved",
         "timingApproved",
@@ -275,6 +277,54 @@
         "translation",
         "reviewer"
       ]
+    }
+  },
+  "if": {
+    "required": [
+      "reviewMode"
+    ],
+    "properties": {
+      "reviewMode": {
+        "const": "subtitles"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "localizedTracks": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "voiceApproved": {
+                "const": false
+              },
+              "wav": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "localizedTracks": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "wav": {}
+            },
+            "required": [
+              "wav"
+            ]
+          }
+        }
+      }
     }
   }
 }
