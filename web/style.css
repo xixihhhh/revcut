@@ -1280,6 +1280,7 @@ dialog .links {
   gap: 10px;
 }
 .resolveHead { flex-wrap: wrap; }
+.recording button { flex: none; white-space: nowrap; }
 #resolution .resolveHead select {
   width: auto;
 }
