@@ -8,6 +8,26 @@ import type { Project, Resolved, Wav } from '../spec/types.js';
 
 export const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
+export function wavHeader(frames: number, channels = 1) {
+  const bytes = frames * channels * 2;
+  if (!Number.isSafeInteger(frames) || bytes < 2 || bytes > 0xffffffff - 36 || ![1, 2].includes(channels))
+    throw new Error('Audio does not fit a RIFF/WAVE file. Split the master into shorter parts.');
+  const wav = Buffer.alloc(44);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(bytes + 36, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(channels, 22);
+  wav.writeUInt32LE(RATE, 24);
+  wav.writeUInt32LE(RATE * 2 * channels, 28);
+  wav.writeUInt16LE(2 * channels, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(bytes, 40);
+  return wav;
+}
+
 /** Read the actual RIFF chunks. LIST and other ancillary chunks can precede data. */
 export function readPcm(bytes: Buffer) {
   const { rate, channels, frames, offset, length } = pcmLayout(bytes);
@@ -112,7 +132,7 @@ export function decode(bytes: Buffer) {
 
 /** The delivery reader skips ancillary RIFF chunks, including LIST from older FFmpeg builds.
  * Only the caller's current comparison block is resident. Reject partial or duplicate data. */
-export function openStem(root: string, file: string) {
+export function openStem(root: string, file: string, expected: 1 | 2 | 'bed' = 1) {
   const path = inside(root, file);
   const fd = openSync(path, 'r');
   try {
@@ -134,7 +154,7 @@ export function openStem(root: string, file: string) {
       header.readUInt32LE(4) + 8 !== size
     )
       throw new Error('Invalid delivery header');
-    let format = false;
+    let channels = 0;
     let dataOffset = 0;
     let bytes = 0;
     for (let offset = 12; offset < size;) {
@@ -144,18 +164,20 @@ export function openStem(root: string, file: string) {
       offset += 8;
       if (id === 'fmt ') {
         const fmt = read(offset, 16);
+        const count = fmt.readUInt16LE(2);
         if (
-          format ||
+          channels ||
           length < 16 ||
           fmt.readUInt16LE(0) !== 1 ||
-          fmt.readUInt16LE(2) !== 1 ||
+          ![1, 2].includes(count) ||
+          (expected !== 'bed' && count !== expected) ||
           fmt.readUInt32LE(4) !== RATE ||
-          fmt.readUInt32LE(8) !== RATE * 2 ||
-          fmt.readUInt16LE(12) !== 2 ||
+          fmt.readUInt32LE(8) !== RATE * 2 * count ||
+          fmt.readUInt16LE(12) !== 2 * count ||
           fmt.readUInt16LE(14) !== 16
         )
-          throw new Error('Expected a 48 kHz mono 16-bit PCM delivery');
-        format = true;
+          throw new Error('Expected a 48 kHz 16-bit PCM delivery with the original channel layout');
+        channels = count;
       } else if (id === 'data') {
         if (dataOffset || !length || length % 2) throw new Error('Invalid delivery data');
         dataOffset = offset;
@@ -164,7 +186,8 @@ export function openStem(root: string, file: string) {
       offset += length + (length % 2);
       if (offset > size) throw new Error('Truncated delivery chunk');
     }
-    if (!format || !dataOffset) throw new Error('Missing delivery PCM');
+    if (!channels || !dataOffset || bytes % (2 * channels))
+      throw new Error('Missing or partial delivery PCM');
     const hash = createHash('sha256');
     let cursor = 0;
     function advance(end: number, compare?: (part: Buffer, offset: number) => void) {
@@ -178,7 +201,18 @@ export function openStem(root: string, file: string) {
     advance(dataOffset);
     return {
       path,
-      frames: bytes / 2,
+      channels: channels as 1 | 2,
+      frames: bytes / (2 * channels),
+      readFrames(start: number, count: number) {
+        const length = count * 2 * channels;
+        const pos = start * 2 * channels;
+        if (pos !== cursor - dataOffset || length < 0 || pos + length > bytes)
+          throw new Error('Invalid PCM range');
+        const part = read(cursor, length);
+        hash.update(part);
+        cursor += length;
+        return part;
+      },
       compareUntil(end: number, check: (part: Buffer, offset: number) => void) {
         if (end < cursor - dataOffset || end > bytes) throw new Error('Overlapping or truncated PCM');
         advance(dataOffset + end, check);

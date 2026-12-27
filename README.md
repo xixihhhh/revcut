@@ -2,18 +2,32 @@
 
 **Three-way merge for multilingual video revisions.** Compare the old master, the revised cut and your approved translation and dubbing tracks. Find what can move, what needs a new recording and what only a human can decide.
 
-[Try the offline review desk](https://xixihhhh.github.io/revcut/) · [Download the course](https://xixihhhh.github.io/revcut/course.zip) · [中文](README.zh-CN.md) · [Release](https://github.com/xixihhhh/revcut/releases/tag/v0.2.0) · [Project format](src/spec/README.md)
+[Try the offline review desk](https://xixihhhh.github.io/revcut/) · [Download the course](https://xixihhhh.github.io/revcut/course.zip) · [中文](README.zh-CN.md) · [Release](https://github.com/xixihhhh/revcut/releases/tag/v0.3.0) · [Project format](src/spec/README.md)
 
 [![CI](https://github.com/xixihhhh/revcut/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/revcut/actions/workflows/ci.yml)
 [![Security](https://github.com/xixihhhh/revcut/actions/workflows/security.yml/badge.svg)](https://github.com/xixihhhh/revcut/actions/workflows/security.yml)
 
 [![RevCut comparing timelines, playing original and revised takes, and confirming the review](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/)
 
-## New in 0.2
+## Deliver a localized edit with 0.3
+
+```sh
+revcut apply --plan confirmed.json --me-track me.wav --out delivery
+revcut verify --plan confirmed.json --out delivery --me-track me.wav
+revcut export-nle --plan confirmed.json --delivery delivery --to fcpxml --out Edit.fcpxmld --lang en
+revcut export-nle --plan confirmed.json --delivery delivery --to otio --out Edit.otio
+revcut export-nle --plan confirmed.json --delivery delivery --to manifest --out handoff
+```
+
+- **Mix.** Use a mono or stereo M&E WAV starting at program zero. RevCut resamples it to 48 kHz, trims excess or pads the tail with silence and keeps the result in `_me/bed.wav`. Each language retains the legacy dry `en.wav` plus `en/stem.wav` and `en/mix.wav`. A 20 ms smooth attack precedes each approved dialogue window. The bed stays 12 dB lower through the window and returns over 120 ms. Sums saturate at the PCM limits. Inspect `clippedSamples` for overloads. Verification rechecks every sample against the normalized bed and dry take. Pass the original `--me-track` to check its normalized content too.
+- **Export.** RevCut validates the confirmed build again. A directory or Final Cut bundle packages the media and SRTs. A single .otio, .fcpxml or .json links to local files. The chosen language starts active, defaulting to the first sorted language. Switch its audio and subtitle lanes together. Markers record human decisions. OTIO uses text generators and Final Cut uses Basic Title. Check layout and rounding inside the target editor. A visual manifest needs the bound revised master or an explicit local `--source`.
+- **Generate candidates.** Run `revcut synthesize --plan plan.json --tts-adapter ./examples/tts/local-speech.mjs --translations words.json` before confirmation. Only unlocked revoked and added cues are sent to the selected module. Keep generated recordings unapproved until a human reviews the translation, take and timing. See [the local adapter contract](examples/tts/README.md) for a deterministic offline fixture and review instructions.
+
+## Review before recording
 
 - Open a project without a decision file. In the [offline desk](https://xixihhhh.github.io/revcut/), choose the original take for each language, edit its translation, select a checked replacement WAV and adjust the window. **Lock this choice** records one decision. **Export review** confirms the complete set. Editing a draft clears the affected acceptance.
 - Start with text alone. Translated SRTs still need to match the base cue count and millisecond windows. Use `--subtitles-only` to omit per-line WAVs. On phones, choose **Open project → Subtitle project file** for the resulting JSON without linked media. For bound media choose the whole folder. A confirmed text review exports subtitles and cannot authorize dubbing.
-- Read a [CutBridge](https://github.com/xixihhhh/cutbridge) 1.0 manifest or standalone `cutbridge.dialogues.v1` table directly. One line spanning several shots stays whole. Install CutBridge 0.5 on PATH or pass `--cutbridge /path/to/dist/cli.js` to open readable Jianying/CapCut drafts, FCPXML, `.fcpxmld` and OTIO files.
+- Read a [CutBridge](https://github.com/xixihhhh/cutbridge) 1.0 manifest or standalone `cutbridge.dialogues.v1` table directly. One line spanning several shots stays whole. Install CutBridge 0.6 on PATH or pass `--cutbridge /path/to/dist/cli.js` to open readable Jianying/CapCut drafts, FCPXML, `.fcpxmld` and OTIO files.
 - [Run the read-only PR check](action/README.md) or [connect the local MCP server](MCP.md). Neither approves a delivery.
 
 ```sh
@@ -43,13 +57,13 @@ The sample has **15 automatically reusable takes out of 27**. Twelve need review
 Use Node.js 22.14+ with FFmpeg and ffprobe on PATH. The versioned archive includes the runtime, example, JSON Schema and Agent Skill. Try a disposable example in a fresh directory.
 
 ```sh
-npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz revcut demo
+npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz revcut demo
 ```
 
-For repeated use, install the [release archive](https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz) or use the separately maintained [Homebrew tap](https://github.com/xixihhhh/homebrew-tap).
+For repeated use, install the [release archive](https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz) or use the separately maintained [Homebrew tap](https://github.com/xixihhhh/homebrew-tap).
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz
 revcut --version
 ```
 

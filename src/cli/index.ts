@@ -5,9 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   apply,
+  generateCandidates,
   confirmPlan,
   createPlan,
   exportManifest,
+  exportNle,
   importProject,
   parseProject,
   serializeSrt,
@@ -20,20 +22,23 @@ import type { Plan, Project } from '../spec/types.js';
 import { checkMasters, checkedAudio, checkedSelection } from '../core/wav.js';
 
 const course = fileURLToPath(new URL('../../examples/course/', import.meta.url));
-const help = `RevCut 0.2.0 · three-way merge for multilingual video revisions
+const help = `RevCut 0.3.0 · three-way merge for multilingual video revisions
 
   revcut demo [--out revcut-demo] [--confirm NAME]
   revcut import --base OLD --revised NEW --track en=en.srt [--wav-dir . | --subtitles-only] [--cutbridge PATH] [--approved] [--project project.json]
   revcut plan [--project project.json] [--out plan.json] [--report diff.md]
+              [--tts-adapter file.mjs --candidates DIRECTORY --translations text.json]
               [--plan DRAFT --decisions decisions.json --confirm NAME]
-  revcut apply --plan confirmed.json [--project project.json] [--out delivery]
-  revcut verify --plan confirmed.json [--project project.json] [--out delivery]
+  revcut synthesize --plan draft.json --tts-adapter file.mjs [--translations text.json] [--out candidates]
+  revcut apply --plan confirmed.json [--project project.json] [--out delivery] [--me-track me.wav]
+  revcut verify --plan confirmed.json [--project project.json] [--out delivery] [--me-track me.wav]
+  revcut export-nle --to fcpxml|otio|manifest --plan confirmed.json [--delivery delivery] [--lang en] [--source VIDEO] [--out PATH]
   revcut export-srt --plan confirmed.json --lang en [--out en.srt]
   revcut export-manifest --plan confirmed.json --lang en [--source VIDEO] [--out shot-manifest.json]
   revcut mcp [--project project.json] [--plan confirmed.json]
   revcut --version | --help
 
-Import accepts shot-manifest v1.0, dialogues.v1 or SRT. For CapCut, FCPXML and OTIO, install CutBridge 0.5.
+Import accepts shot-manifest v1.0, dialogues.v1 or SRT. For CapCut, FCPXML and OTIO, install CutBridge 0.6.
 Use --subtitles-only for text review without WAV files. This cannot approve dubbing. Repeat --track for more languages.
 Put individual PCM WAV files under WAV-DIR/LANG/KEY.wav. Only attest --approved
 for previously reviewed source assets. Plan never confirms without --confirm NAME.
@@ -73,10 +78,16 @@ export async function main(args: string[]) {
       confirm: { type: 'string' },
       lang: { type: 'string' },
       source: { type: 'string' },
+      to: { type: 'string' },
+      delivery: { type: 'string' },
       base: { type: 'string' },
       revised: { type: 'string' },
       track: { type: 'string', multiple: true },
       'wav-dir': { type: 'string' },
+      'me-track': { type: 'string' },
+      'tts-adapter': { type: 'string' },
+      candidates: { type: 'string' },
+      translations: { type: 'string' },
       'subtitles-only': { type: 'boolean' },
       'text-only': { type: 'boolean' },
       cutbridge: { type: 'string' },
@@ -86,7 +97,7 @@ export async function main(args: string[]) {
     strict: true,
   });
   const [command] = positionals;
-  if (options.version) return console.log('0.2.0');
+  if (options.version) return console.log('0.3.0');
   if (options.help || !command || command === 'help') return console.log(help);
   const allowed: Record<string, string[]> = {
     demo: ['out', 'confirm'],
@@ -102,9 +113,21 @@ export async function main(args: string[]) {
       'project',
     ],
     'export-srt': ['project', 'out', 'plan', 'lang'],
-    plan: ['project', 'out', 'report', 'plan', 'decisions', 'confirm'],
-    apply: ['project', 'out', 'plan'],
-    verify: ['project', 'out', 'plan'],
+    plan: [
+      'project',
+      'out',
+      'report',
+      'plan',
+      'decisions',
+      'confirm',
+      'tts-adapter',
+      'candidates',
+      'translations',
+    ],
+    synthesize: ['project', 'plan', 'out', 'tts-adapter', 'translations'],
+    apply: ['project', 'out', 'plan', 'me-track'],
+    verify: ['project', 'out', 'plan', 'me-track'],
+    'export-nle': ['project', 'plan', 'out', 'to', 'lang', 'delivery', 'source'],
     'export-manifest': ['project', 'out', 'plan', 'lang', 'source'],
     mcp: ['project', 'plan'],
   };
@@ -169,7 +192,33 @@ export async function main(args: string[]) {
     const { serve } = await import('../mcp/server.js');
     return serve(input);
   }
+  if (command === 'synthesize' || (command === 'plan' && options['tts-adapter'] !== undefined)) {
+    if (!options['tts-adapter']) throw new Error('Pass --tts-adapter with a trusted local .mjs file.');
+    if (options.confirm !== undefined || options.decisions !== undefined)
+      throw new Error('Generate candidates first. Review and confirm in a separate step.');
+    validateAudio(project, root);
+    const draft = command === 'plan' ? (options.out ?? 'plan.json') : undefined;
+    if (
+      draft &&
+      draft !== '-' &&
+      (existsSync(draft) || existsSync(options.report ?? draft.replace(/\.json$/i, '') + '.md'))
+    )
+      throw new Error('Use new paths for the plan and report.');
+    const directory = (command === 'plan' ? options.candidates : options.out) ?? join(root, 'candidates');
+    const generated = await generateCandidates(
+      project,
+      input,
+      root,
+      directory,
+      options['tts-adapter'],
+      options.translations ? read(options.translations) : [],
+    );
+    if (draft && draft !== '-') writePlan(draft, input, options.report);
+    return console.log(json(draft === '-' ? input : generated).trimEnd());
+  }
   if (command === 'plan') {
+    if (options.candidates || options.translations)
+      throw new Error('Pass --tts-adapter for candidate generation.');
     validateAudio(project, root);
     if (options.decisions && !options.confirm) throw new Error('Decisions need --confirm NAME');
     if (options.plan && !options.confirm) await validatePlan(project, input);
@@ -186,6 +235,20 @@ export async function main(args: string[]) {
     const out = options.out ?? (plan.confirmation ? 'confirmed.json' : 'plan.json');
     if (out !== '-') writePlan(out, plan, options.report);
     return console.log(json(plan).trimEnd());
+  }
+  if (command === 'export-nle') {
+    const to = options.to;
+    if (to !== 'fcpxml' && to !== 'manifest' && to !== 'otio')
+      throw new Error('Choose --to fcpxml, otio or manifest.');
+    const out = options.out ?? (to === 'fcpxml' ? 'RevCut.fcpxmld' : 'revcut-' + to);
+    const receipt = await exportNle(project, input, root, {
+      to,
+      out,
+      delivery: options.delivery ?? 'delivery',
+      ...(options.lang ? { lang: options.lang } : {}),
+      ...(options.source ? { source: options.source } : {}),
+    });
+    return console.log(json(receipt).trimEnd());
   }
   if (command === 'export-srt' || command === 'export-manifest') {
     if (!options.lang) throw new Error('Choose a language with --lang');
@@ -206,7 +269,15 @@ export async function main(args: string[]) {
     return console.log(json(manifest).trimEnd());
   }
   const out = options.out ?? 'delivery';
-  const result = await (command === 'apply' ? apply : verify)(project, input, root, out);
+  const meTrack = options['me-track'];
+  if (meTrack !== undefined && !meTrack.trim()) throw new Error('Choose an M&E file.');
+  const result = await (command === 'apply' ? apply : verify)(
+    project,
+    input,
+    root,
+    out,
+    meTrack ? { meTrack } : {},
+  );
   console.log(json(result).trimEnd());
 }
 

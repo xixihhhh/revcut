@@ -1,6 +1,6 @@
 {
   "name": "revcut",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Git-style three-way merge for approved subtitles and dub tracks across master revisions.",
   "license": "MIT",
   "author": "xixihhhh",
@@ -23,6 +23,7 @@
   "files": [
     "dist",
     "examples/course",
+    "examples/tts",
     "src/spec/project.schema.json",
     "skills/revcut",
     "README.zh-CN.md",

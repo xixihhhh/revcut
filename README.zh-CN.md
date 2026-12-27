@@ -2,15 +2,29 @@
 
 **多语视频改版的三方合并工具。** 对照旧母片、新剪辑和已经审过的译文与配音，逐句判断哪些能跟着镜头移动，哪些需要重录，哪些必须由人裁决。
 
-[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.2.0](https://github.com/xixihhhh/revcut/releases/tag/v0.2.0) · [协议](src/spec/README.md)
+[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.3.0](https://github.com/xixihhhh/revcut/releases/tag/v0.3.0) · [协议](src/spec/README.md)
 
 [![RevCut 实际录屏，试听、复核并导出改版计划](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/?lang=zh)
 
-## v0.2 先审字幕，再交录音
+## v0.3 配音混音与多轨回写
+
+```sh
+revcut apply --plan confirmed.json --me-track me.wav --out delivery
+revcut verify --plan confirmed.json --out delivery --me-track me.wav
+revcut export-nle --plan confirmed.json --delivery delivery --to fcpxml --out Edit.fcpxmld --lang zh
+revcut export-nle --plan confirmed.json --delivery delivery --to otio --out Edit.otio
+revcut export-nle --plan confirmed.json --delivery delivery --to manifest --out handoff
+```
+
+- **混音**　传入从节目零点开始的单声道或立体声 M&E WAV。底轨会转为 48 kHz，过长裁尾，过短补静音，保存在 `_me/bed.wav`。原有 `zh.wav` 干声继续保留，每个语种还会写出 `zh/stem.wav` 与 `zh/mix.wav`。在确认的对白时窗前 20 毫秒开始平滑压低底轨，窗内降低 12 dB，之后用 120 毫秒恢复。超出 PCM 上限时饱和，并在 `clippedSamples` 记录数量。验证会用底轨和干声逐样重算，额外传入原始 `--me-track` 可核对转换后的底轨。
+- **回写**　只接受已签回且构建完成的工程。目录或 Final Cut 包会附带音视频与字幕，单个 .otio、.fcpxml 或 .json 引用本地文件。默认只启用按名称排序的第一个语种，可通过 `--lang` 更改。切换时请一起切换声音与字幕轨。人工复核的位置会生成标记。OTIO 使用文字生成器，Final Cut 使用基础标题。请在目标软件中检查排版与帧取整。视觉清单需要绑定新版母片或指定本地 `--source`。
+- **局部重配**　签回前运行 `revcut synthesize --plan plan.json --tts-adapter ./examples/tts/local-speech.mjs --translations words.json`。只处理未锁定的撤审句和新增句，已批准的自动沿用句会跳过。所有候选都需人工检查译文、声音和时间后再锁定签回。[适配器说明](examples/tts/README.md)包含离线夹具和签回流程。
+
+## 先审字幕，再交录音
 
 - 打开[离线审阅台](https://xixihhhh.github.io/revcut/?lang=zh)，选择项目文件夹。没有决议文件也能逐句选原录音、改译文、换工程内 WAV、调整时间。点击「锁定本句」保存该语种决议，处理完再导出确认计划。修改后需要重新确认。
 - 只有旧版译文时用 `--subtitles-only`。SRT 句数和毫秒时窗仍需与旧版台词一致。没有关联媒体的工程可在手机上点「打开工程 → 纯字幕工程文件」，直接选项目 JSON。有媒体时请选整个文件夹。文字确认能导出字幕，不能批准配音或交付音轨。
-- 可直接读取 [CutBridge](https://github.com/xixihhhh/cutbridge) 视觉清单和 `cutbridge.dialogues.v1` 台词表。跨镜显示的片段会合为一句。安装 CutBridge 0.5 或传入 `--cutbridge /path/to/dist/cli.js` 后，也能导入可读的剪映草稿、FCPXML、`.fcpxmld` 和 OTIO。
+- 可直接读取 [CutBridge](https://github.com/xixihhhh/cutbridge) 视觉清单和 `cutbridge.dialogues.v1` 台词表。跨镜显示的片段会合为一句。安装 CutBridge 0.6 或传入 `--cutbridge /path/to/dist/cli.js` 后，也能导入可读的剪映草稿、FCPXML、`.fcpxmld` 和 OTIO。
 - [只读 PR 检查](action/README.md) 和[本地 MCP 服务](MCP.md) 都不会代替人审批。
 
 ```sh
@@ -40,13 +54,13 @@ revcut export-srt --plan confirmed.json --lang en --out revised.en.srt
 准备 Node.js 22.14 或更高版本，并让命令行能够找到 FFmpeg 和 ffprobe。以下命令从指定版本的发布包创建示例目录。
 
 ```sh
-npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz revcut demo
+npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz revcut demo
 ```
 
-长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
+长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz
 revcut --version
 ```
 

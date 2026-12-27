@@ -1,3 +1,11 @@
+# RevCut v0.3.0
+
+Released 2026-12-27
+
+- Duck a mono or stereo M&E bed beneath the dialogue using an integer sample clock. Verify the dry stem and the complete mixed program independently.
+- Package multilingual FCPXML, OTIO and visual manifest timelines, approved subtitle lanes and human review markers. Validate the published build before export.
+- Generate unlocked, unapproved replacement candidates from trusted local modules. Preserve the existing review gates and every automatic remap.
+
 # RevCut v0.2.0
 
 Released 2026-12-27

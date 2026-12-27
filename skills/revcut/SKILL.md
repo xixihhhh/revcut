@@ -12,13 +12,17 @@ Use this skill for revision work with an old master, a new cut and reviewed lang
 Use Node.js 22.14 or newer. FFmpeg and ffprobe must be on PATH for rendering and verification. Use either the versioned release or the Homebrew tap.
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.2.0/revcut-0.2.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz
 revcut --version
 ```
 
 ```sh
 brew install xixihhhh/tap/revcut
 ```
+
+## Deliver approved tracks
+
+Use `revcut apply --plan confirmed.json --me-track me.wav` only with an authorized bed. Recheck both mixes and independent stems via `verify`, then use `export-nle --to fcpxml|otio|manifest --plan confirmed.json`. Review clipping counts and language selection. A TTS adapter runs as local code. Only use a trusted module explicitly selected by the user. Keep candidate translations and recordings pending until independently reviewed.
 
 ## Inspect
 
@@ -30,7 +34,7 @@ brew install xixihhhh/tap/revcut
 
 ## Build only after explicit review
 
-Read CutBridge 1.0 and standalone dialogue tables directly. For native CapCut, FCPXML or OTIO inputs, use the installed CutBridge 0.5 converter via `--cutbridge PATH`. For a text-only comparison, import with `--subtitles-only` and use `export-srt` after the reviewer signs. Never treat a text review as voice approval.
+Read CutBridge 1.0 and standalone dialogue tables directly. For native CapCut, FCPXML or OTIO inputs, use the installed CutBridge 0.6 converter via `--cutbridge PATH`. For a text-only comparison, import with `--subtitles-only` and use `export-srt` after the reviewer signs. Never treat a text review as voice approval.
 
 A human can select candidates, edit translations, adjust timing and lock individual choices without a prewritten decision file. A human can export `confirmed.json` from the [offline review desk](https://xixihhhh.github.io/revcut/) or confirm a reviewed decisions file with the CLI. Never self-confirm. When the user has provided the approved plan and requested a local build, use a fresh destination.
 

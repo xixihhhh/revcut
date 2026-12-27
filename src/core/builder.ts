@@ -1,5 +1,7 @@
 import {
   closeSync,
+  linkSync,
+  copyFileSync,
   openSync,
   writeSync,
   existsSync,
@@ -13,29 +15,11 @@ import { dirname, join, resolve } from 'node:path';
 import type { Plan, Project, Resolved } from '../spec/types.js';
 import { validatePlan } from './plan.js';
 import { serializeSrt, subtitles } from './srt.js';
-import { frame, RATE } from './time.js';
+import { frame } from './time.js';
+import { wavHeader } from './wav.js';
+import { normalizeBed, processMix, type MixOptions } from './mix.js';
 import { checkMasters, checkedSelection, decode } from './wav.js';
 import { verify } from './verify.js';
-
-function header(frames: number) {
-  const bytes = frames * 2;
-  if (bytes < 2 || bytes > 0xffffffff - 36)
-    throw new Error('Audio does not fit a RIFF/WAVE file. Split the master into shorter parts.');
-  const wav = Buffer.alloc(44);
-  wav.write('RIFF', 0);
-  wav.writeUInt32LE(bytes + 36, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(RATE, 24);
-  wav.writeUInt32LE(RATE * 2, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36);
-  wav.writeUInt32LE(bytes, 40);
-  return wav;
-}
 
 /** One output and one source at a time. Never accumulate rounded clip durations. */
 function render(lang: string, lines: Resolved[], durationUs: number, root: string, stage: string) {
@@ -59,7 +43,7 @@ function render(lang: string, lines: Resolved[], durationUs: number, root: strin
     }
   }
   try {
-    write(header(total));
+    write(wavHeader(total));
     for (const line of lines) {
       if (line.lang !== lang) continue;
       const pcm = decode(checkedSelection(root, line));
@@ -76,7 +60,13 @@ function render(lang: string, lines: Resolved[], durationUs: number, root: strin
   writeFileSync(join(stage, lang + '.srt'), serializeSrt(subtitles(lines, lang)), { flag: 'wx' });
 }
 
-export async function apply(project: Project, plan: Plan, root: string, directory: string) {
+export async function apply(
+  project: Project,
+  plan: Plan,
+  root: string,
+  directory: string,
+  options: MixOptions = {},
+) {
   if (project.reviewMode === 'subtitles')
     throw new Error(
       'This review covers subtitles only. Use export-srt or supply recordings in a new project.',
@@ -88,8 +78,29 @@ export async function apply(project: Project, plan: Plan, root: string, director
   mkdirSync(dirname(out), { recursive: true });
   const stage = mkdtempSync(join(dirname(out), '.revcut-'));
   try {
-    for (const lang of Object.keys(project.localizedTracks).sort())
-      render(lang, lines, project.revisedMaster.durationUs, root, stage);
+    const duration = project.revisedMaster.durationUs;
+    if (options.meTrack) normalizeBed(options.meTrack, stage, frame(duration));
+    for (const lang of Object.keys(project.localizedTracks).sort()) {
+      render(lang, lines, duration, root, stage);
+      if (options.meTrack) {
+        mkdirSync(join(stage, lang));
+        // Preserve the original CLI path even on filesystems without hard links.
+        const dry = join(stage, lang + '.wav');
+        const stem = join(stage, lang, 'stem.wav');
+        try {
+          linkSync(dry, stem);
+        } catch {
+          copyFileSync(dry, stem);
+        }
+        processMix(
+          stage,
+          lang,
+          lines.filter((l) => l.lang === lang),
+          frame(duration),
+          'write',
+        );
+      }
+    }
     const receipt = await verify(project, plan, root, stage);
     writeFileSync(join(stage, 'verification.json'), JSON.stringify(receipt, null, 2) + '\n');
     if (existsSync(out)) throw new Error('Output already exists');

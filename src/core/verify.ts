@@ -1,3 +1,7 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { bedFile, normalizeBed, processMix, type MixOptions } from './mix.js';
 import type { Plan, Project, Resolved } from '../spec/types.js';
 import { validatePlan } from './plan.js';
 import { frame, ms, RATE } from './time.js';
@@ -80,27 +84,64 @@ function verifyLanguage(root: string, out: string, lang: string, lines: Resolved
   }
 }
 
-/** No reliance on builder receipts. Read the published subtitles, probe every stem and compare PCM. */
-export async function verify(project: Project, plan: Plan, root: string, out: string) {
+/** Receipts can require the presence of a mix, but can never stand in for a media check. */
+export async function verify(
+  project: Project,
+  plan: Plan,
+  root: string,
+  out: string,
+  options: MixOptions = {},
+) {
   if (project.reviewMode === 'subtitles')
     throw new Error(
       'This review covers subtitles only. Use export-srt or supply recordings in a new project.',
     );
   const resolved = await validatePlan(project, plan);
   checkMasters(project, root);
+  const langs = Object.keys(project.localizedTracks).sort();
+  const duration = project.revisedMaster.durationUs;
+  const receipt = existsSync(join(out, 'verification.json'))
+    ? JSON.parse(readInside(out, 'verification.json').toString('utf8'))
+    : undefined;
+  const hasMix =
+    options.meTrack !== undefined ||
+    existsSync(join(out, '_me')) ||
+    langs.some((lang) => existsSync(join(out, lang))) ||
+    receipt?.tracks?.some((t: { mix?: unknown }) => t.mix);
+  let expectedBed: string | undefined;
+  if (options.meTrack !== undefined) {
+    const dir = mkdtempSync(join(tmpdir(), 'revcut-bed-'));
+    try {
+      normalizeBed(options.meTrack, dir, frame(duration));
+      const wav = openStem(dir, bedFile, 'bed');
+      try {
+        wav.compareUntil(wav.frames * wav.channels * 2, () => {});
+        expectedBed = wav.digest();
+      } finally {
+        wav.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   return {
     schema: 'revcut.verification.v1',
     projectHash: plan.projectHash,
-    tracks: Object.keys(project.localizedTracks)
-      .sort()
-      .map((lang) =>
-        verifyLanguage(
-          root,
-          out,
-          lang,
-          resolved.filter((l) => l.lang === lang),
-          project.revisedMaster.durationUs,
-        ),
-      ),
+    confirmationDigest: plan.confirmation!.digest,
+    tracks: langs.map((lang, index) => {
+      const selected = resolved.filter((l) => l.lang === lang);
+      const track = verifyLanguage(root, out, lang, selected, duration);
+      if (!hasMix) return { ...track, mix: undefined };
+      const mix = processMix(out, lang, selected, frame(duration), 'verify');
+      if (mix.stemSha256 !== track.sha256) throw new Error('Dry stem mismatch: ' + lang);
+      const original = receipt?.tracks?.[index]?.mix;
+      if (
+        (expectedBed && mix.bedSha256 !== expectedBed) ||
+        (original && (original.bedSha256 !== mix.bedSha256 || original.sha256 !== mix.sha256))
+      )
+        throw new Error('Changed M&E or mix: ' + lang);
+      expectedBed = mix.bedSha256;
+      return { ...track, mix };
+    }),
   };
 }

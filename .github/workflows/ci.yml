@@ -30,6 +30,21 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run typecheck
+      - name: Set up Python for the independent interchange check
+        if: matrix.node == 24
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install OpenTimelineIO and verify the pinned CutBridge archive
+        if: matrix.node == 24
+        run: |
+          python -m pip install opentimelineio==0.18.1
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/xixihhhh/cutbridge/releases/download/v0.6.0/cutbridge-0.6.0.tgz -o cutbridge.tgz
+          echo '642ab90252e1d811ecdb8891ac555b29c2caf176c88b276d41b9278fb33163b8  cutbridge.tgz' | sha256sum -c -
+          mkdir revcut-reader
+          tar -xzf cutbridge.tgz -C revcut-reader
+          echo "REVCUT_CUTBRIDGE=$RUNNER_TEMP/revcut-reader/package/dist/index.js" >> "$GITHUB_ENV"
       - run: npm test
       - name: Check the prebuilt read-only Action
         if: matrix.node == 24
@@ -37,7 +52,7 @@ jobs:
           npm run build:action
           git diff --exit-code -- action/gate.cjs
           npm run test:action
-      - name: Stress 600 cues at RLIMIT_NOFILE=256
+      - name: Stress dry and mixed audio for 600 cues at RLIMIT_NOFILE=256
         if: matrix.node == 24
         run: python3 scripts/stress-course.py
       - name: Check the generated site and course fixture
@@ -47,14 +62,14 @@ jobs:
       - name: Exercise Chrome including offline review and rebuild
         if: matrix.node == 24
         env:
-          REVCUT_PORT: "4313"
+          REVCUT_PORT: "4324"
         run: npm run browser
       - name: Install a clean release package outside the checkout
         run: |
           npm pack --silent
           cd "$RUNNER_TEMP"
-          npm install --prefix revcut-install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/revcut-0.2.0.tgz"
+          npm install --prefix revcut-install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/revcut-0.3.0.tgz"
           export PATH="$RUNNER_TEMP/revcut-install/node_modules/.bin:$PATH"
-          test "$(revcut --version)" = 0.2.0
+          test "$(revcut --version)" = 0.3.0
           revcut demo --confirm "CI fixture"
           revcut verify --project revcut-demo/project.json --plan revcut-demo/confirmed.json --out revcut-demo/delivery

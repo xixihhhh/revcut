@@ -50,7 +50,7 @@ export function importMasterFile(file: string, version: string, command = 'cutbr
     );
     if (result.error || result.status !== 0)
       throw new Error(
-        'CutBridge could not convert the timeline. Install CutBridge 0.5 or pass --cutbridge PATH. ' +
+        'CutBridge could not convert the timeline. Install CutBridge 0.6 or pass --cutbridge PATH. ' +
           (result.stderr?.toString().trim().slice(0, 400) || ''),
       );
     return importMaster(read(out), version);
