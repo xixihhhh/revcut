@@ -146,7 +146,8 @@ function language() {
   $('#rewind').ariaLabel = t('Return to start', '回到开头');
   $('#review').ariaLabel = t('Review queue', '待复核');
   $('#desk').ariaLabel = t('Timeline', '时间线');
-  $('#dismiss').ariaLabel = $('.close').ariaLabel = t('Close', '关闭');
+  $('#dismiss').ariaLabel = t('Close', '关闭');
+  all('.close').forEach((el) => (el.ariaLabel = t('Close', '关闭')));
   network();
   if (ready) render();
 }
@@ -619,11 +620,11 @@ function openDownloads() {
   if (!dialog.open) dialog.showModal();
 }
 
-async function open(files?: FileList) {
+async function open(files?: FileList, subtitleFile = false) {
   const request = ++loading;
   const items = new Map(
     Array.from(files ?? []).map((f) => [
-      f.webkitRelativePath.slice(f.webkitRelativePath.indexOf('/') + 1),
+      subtitleFile ? 'project.json' : f.webkitRelativePath.slice(f.webkitRelativePath.indexOf('/') + 1),
       f,
     ]),
   );
@@ -644,6 +645,10 @@ async function open(files?: FileList) {
       (p) => (files ? items.has(p) : p === 'decisions.json'),
       [...items.keys()],
     );
+    if (subtitleFile && !next.subtitlesOnly) {
+      next.sound.dispose();
+      throw new Error('Choose the project folder for audio.');
+    }
     if (request !== loading) {
       next.sound.dispose();
       return;
@@ -669,10 +674,15 @@ async function open(files?: FileList) {
     render();
   } catch {
     notice(
-      t(
-        'Could not open the project. Check project.json, the master files, recordings and review decisions.',
-        '无法打开工程。请检查 project.json、母片、录音文件和复核决议。',
-      ),
+      subtitleFile
+        ? t(
+            'Choose a subtitle-only project JSON. For bound video or audio, open the project folder.',
+            '请选择纯字幕工程 JSON。有关联视频或录音时，请打开工程文件夹。',
+          )
+        : t(
+            'Could not open the project. Check project.json, the master files, recordings and review decisions.',
+            '无法打开工程。请检查 project.json、母片、录音文件和复核决议。',
+          ),
     );
   }
 }
@@ -739,12 +749,25 @@ all('[data-preview]').forEach(
       }
     }),
 );
-$('#open').onclick = () => button('#files').click();
-$<HTMLInputElement>('#files').onchange = (ev) => {
-  const input = ev.target as HTMLInputElement;
-  if (input.files?.length) void open(input.files);
-  input.value = '';
+const picker = $<HTMLDialogElement>('#chooseProject');
+$('#open').onclick = () => {
+  stop();
+  picker.showModal();
 };
+for (const [trigger, selector] of [
+  ['#chooseFolder', '#files'],
+  ['#chooseText', '#subtitleFile'],
+] as const) {
+  const input = $<HTMLInputElement>(selector);
+  $(trigger).onclick = () => {
+    picker.close();
+    input.click();
+  };
+  input.onchange = () => {
+    if (input.files?.length) void open(input.files, selector === '#subtitleFile');
+    input.value = '';
+  };
+}
 $('#export').onclick = openDownloads;
 $('#play').onclick = () => {
   if (playing) stop();
@@ -776,7 +799,7 @@ $('#webview').hidden = !(
 addEventListener('offline', network);
 addEventListener('online', network);
 addEventListener('keydown', (ev) => {
-  if (ready && !dialog.open && ev.code === 'Space' && ev.target === document.body) {
+  if (ready && !dialog.open && !picker.open && ev.code === 'Space' && ev.target === document.body) {
     ev.preventDefault();
     button('#play').click();
   }

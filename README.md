@@ -12,7 +12,7 @@
 ## New in 0.2
 
 - Open a project without a decision file. In the [offline desk](https://xixihhhh.github.io/revcut/), choose the original take for each language, edit its translation, select a checked replacement WAV and adjust the window. **Lock this choice** records one decision. **Export review** confirms the complete set. Editing a draft clears the affected acceptance.
-- Start with text alone. Translated SRTs still need to match the base cue count and millisecond windows. Use `--subtitles-only` to omit per-line WAVs. A confirmed text review exports subtitles and cannot authorize dubbing.
+- Start with text alone. Translated SRTs still need to match the base cue count and millisecond windows. Use `--subtitles-only` to omit per-line WAVs. On phones, choose **Open project → Subtitle project file** for the resulting JSON without linked media. For bound media choose the whole folder. A confirmed text review exports subtitles and cannot authorize dubbing.
 - Read a [CutBridge](https://github.com/xixihhhh/cutbridge) 1.0 manifest or standalone `cutbridge.dialogues.v1` table directly. One line spanning several shots stays whole. Install CutBridge 0.5 on PATH or pass `--cutbridge /path/to/dist/cli.js` to open readable Jianying/CapCut drafts, FCPXML, `.fcpxmld` and OTIO files.
 - [Run the read-only PR check](action/README.md) or [connect the local MCP server](MCP.md). Neither approves a delivery.
 

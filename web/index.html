@@ -100,6 +100,7 @@
             ><span data-en="Open project" data-zh="打开工程">Open project</span>
           </button>
           <input type="file" id="files" webkitdirectory multiple hidden />
+          <input type="file" id="subtitleFile" accept=".json,application/json" hidden />
           <button id="export" class="primary" disabled>
             <span data-icon="download"></span
             ><span data-en="Export review" data-zh="导出审阅结果">Export review</span>
@@ -215,6 +216,16 @@
         >Discussions</a
       >
     </footer>
+    <dialog id="chooseProject" aria-labelledby="chooseTitle">
+      <form method="dialog">
+        <button class="close quiet" aria-label="Close" type="submit">×</button>
+        <h2 id="chooseTitle" data-en="Open project" data-zh="打开工程">Open project</h2>
+        <div class="links">
+          <button id="chooseFolder" type="button" data-en="Project folder" data-zh="工程文件夹">Project folder</button>
+          <button id="chooseText" type="button" data-en="Subtitle project file" data-zh="纯字幕工程文件">Subtitle project file</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="downloads">
       <form method="dialog"><button class="close quiet" aria-label="Close">×</button></form>
       <div id="dialogContent"></div>

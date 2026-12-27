@@ -9,7 +9,7 @@
 ## v0.2 先审字幕，再交录音
 
 - 打开[离线审阅台](https://xixihhhh.github.io/revcut/?lang=zh)，选择项目文件夹。没有决议文件也能逐句选原录音、改译文、换工程内 WAV、调整时间。点击「锁定本句」保存该语种决议，处理完再导出确认计划。修改后需要重新确认。
-- 只有旧版译文时用 `--subtitles-only`。SRT 句数和毫秒时窗仍需与旧版台词一致。文字确认能导出字幕，不能批准配音或交付音轨。
+- 只有旧版译文时用 `--subtitles-only`。SRT 句数和毫秒时窗仍需与旧版台词一致。没有关联媒体的工程可在手机上点「打开工程 → 纯字幕工程文件」，直接选项目 JSON。有媒体时请选整个文件夹。文字确认能导出字幕，不能批准配音或交付音轨。
 - 可直接读取 [CutBridge](https://github.com/xixihhhh/cutbridge) 视觉清单和 `cutbridge.dialogues.v1` 台词表。跨镜显示的片段会合为一句。安装 CutBridge 0.5 或传入 `--cutbridge /path/to/dist/cli.js` 后，也能导入可读的剪映草稿、FCPXML、`.fcpxmld` 和 OTIO。
 - [只读 PR 检查](action/README.md) 和[本地 MCP 服务](MCP.md) 都不会代替人审批。
 

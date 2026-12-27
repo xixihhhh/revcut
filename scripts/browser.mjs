@@ -59,7 +59,12 @@ async function localReview(page, width, textOnly) {
   }
   const local = parseProject(working);
   writeFileSync(join(folder, 'project.json'), JSON.stringify(local));
-  await page.setInputFiles('#files', folder);
+  // Mobile directory pickers are not portable. Exercise the actual single-file picker there.
+  await page.click('#open');
+  const picker = page.waitForEvent('filechooser');
+  const single = textOnly && width < 600;
+  await page.click(single ? '#chooseText' : '#chooseFolder');
+  await (await picker).setFiles(single ? join(folder, 'project.json') : folder);
   const form = page.locator('#resolution');
   await form.waitFor({ timeout: 15000 });
   await page.waitForFunction(
@@ -124,7 +129,7 @@ async function localReview(page, width, textOnly) {
   await words.fill('Unconfirmed wording');
   await page.click('#export');
   assert.equal(await page.locator('#sign').count(), 0);
-  await page.click('.close');
+  await page.click('#downloads .close');
   await words.fill('Save twenty percent.');
   await lock();
   await page.click('#export');
@@ -146,7 +151,7 @@ async function localReview(page, width, textOnly) {
     const verified = await verify(local, plan, folder, out);
     assert.equal(verified.tracks[0].cues.length, 9);
   }
-  await page.click('.close');
+  await page.click('#downloads .close');
   assert.equal(await form.count(), 0);
   log(
     width +
@@ -215,7 +220,7 @@ try {
     await page.click('#export');
     assert.equal(await page.locator('#sign').count(), 0);
     assert.equal(JSON.parse(await save(page, '#savePlan', 'plan.json')).summary.needsReview, 12);
-    await page.click('.close');
+    await page.click('#downloads .close');
     await page.click('#monitorToggle');
     await page.waitForFunction(() =>
       Array.from(document.querySelectorAll('video')).every((v) => v.readyState >= 2),
@@ -272,7 +277,7 @@ try {
       const data = await save(page, '[data-save="' + lang + '"]', lang + '.srt');
       assert.equal(data, serializeSrt(subtitles(lines, lang)));
     }
-    await page.click('.close');
+    await page.click('#downloads .close');
     assert.equal(await page.locator('[data-approve]:enabled').count(), 0);
     if (w === 1440) {
       const out = join(root, 'render');
