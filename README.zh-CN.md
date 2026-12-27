@@ -1,0 +1,100 @@
+# RevCut
+
+**多语视频改版的三方合并工具。** 对照旧母片、新剪辑和已经审过的译文与配音，逐句判断哪些能跟着镜头移动，哪些需要重录，哪些必须由人裁决。
+
+[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.1.0](https://github.com/xixihhhh/revcut/releases/tag/v0.1.0) · [协议](src/spec/README.md)
+
+[![RevCut 实际录屏，试听、复核并导出改版计划](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/?lang=zh)
+
+## 用 30 秒听出改版差异
+
+打开[审阅台](https://xixihhhh.github.io/revcut/?lang=zh)，点「对比画面」，分别试听第 7 句的新旧录音。画面相同，九折变成了八折，原译文和配音都必须撤审。接着试听缩短 0.6 秒的第 4 句，再给两句「谢谢」配对。原第 3 句保留了人工锁定的修订。
+
+示例包含中文、英文、日语共 27 条录音，其中 **15 条可自动复用，12 条待复核**。这是示例工程的实测数量，不能直接推算实际工时。两份无声母片分别为 22 秒和 19.4 秒，分句 WAV 使用本地合成语音。[查看素材说明](examples/course/README.md)。
+
+| 改动 | 计划动作 | 处理结果 |
+| --- | --- | --- |
+| 删除两秒片头或移动镜头 | `AUTO_REMAP` | 译文、原 WAV、历史和分项审批随时间线移动 |
+| 金额、折扣、日期、角色、否定词或其他台词变化 | `REVOKE_APPROVAL` | 撤销原审批，保留原始证据 |
+| 镜头缩短、淡入淡出或相邻区间挤占时长 | `TIMING_CONFLICT` | 保留原候选，显示精确超长时间，可以短译、借空白或重录 |
+| 无稳定身份的重复台词 | `AMBIGUOUS_CONFLICT` | 保留两份候选及人工修改记录，由人选择 |
+| 新增或删除台词 | `ADD_REQUIRED` / `ORPHAN_ARCHIVED` | 新句需配音，删除的人工成果仍在计划里 |
+| 人工锁定 | `lockedByHuman` | 重跑和智能体提议不能替换锁定的录音与决议 |
+
+## 命令行开箱
+
+准备 Node.js 22.14 或更高版本，并让命令行能够找到 FFmpeg 和 ffprobe。以下命令从指定版本的发布包创建示例目录。
+
+```sh
+npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz revcut demo
+```
+
+长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
+
+```sh
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz
+revcut --version
+```
+
+```sh
+brew install xixihhhh/tap/revcut
+```
+
+先看 `plan.json` 和 `plan.md`，核对示例提议 `decisions.json`。确认时请填写实际复核人姓名。
+
+```sh
+cd revcut-demo
+revcut plan --plan plan.json --decisions decisions.json --confirm "课程编辑" --out confirmed.json
+revcut apply --plan confirmed.json --out delivery
+revcut verify --plan confirmed.json --out delivery
+revcut export-manifest --plan confirmed.json --lang en --out shot-manifest.json
+```
+
+也可以在审阅台中打开工程文件夹，逐项复核，点「锁定并确认」。把导出的 `confirmed.json` 放在 `project.json` 旁边，从 `apply` 开始执行。只想跑通内置样例和预置决议时，可用 `revcut demo --out another-demo --confirm "课程编辑"` 一次生成三条音轨。
+
+每种语言输出一个单声道 48 kHz PCM WAV 和一个 SRT，另有 `verification.json`。FFmpeg 按采样点放置录音，用静音补齐留白，不对人声加速。校验会重新读取字幕、探测音轨总时长，逐句比较声能、原录音采样和句间静音。请保留原工程和录音以备复验。构建失败不会交付半成品，重跑时请使用新的输出路径。
+
+## 导入自己的素材
+
+参考 [JSON Schema](src/spec/project.schema.json) 和[完整工程](examples/course/project.json)。也可以直接导入两版 shot-manifest v1.0 清单、与旧母片对齐的各语种 SRT 和分句 PCM WAV。
+
+```sh
+revcut import --base v1.shot-manifest.json --revised v2.shot-manifest.json \
+  --track en=en.srt --track ja=ja.srt --wav-dir . --project project.json
+revcut plan --project project.json --out review.json
+```
+
+录音放在工程内的 `en/KEY.wav` 和 `ja/KEY.wav`。导入默认未审。仅在已有素材全部通过分项审批时使用 `--approved`，混合状态请逐项填写审批、版本和人工锁。母片也可直接使用 SRT，句子键名为 `line-1`、`line-2` 等。缺少源区间时，导出清单需传 `--source path/to/master.mp4`。
+
+- 自动沿用依赖稳定台词 ID 或唯一匹配的源区间。仅有相似台词或时间位置时会要求人工决议。暂不从压平的 MP4 推算原剪辑工程。
+- 时间使用微秒整数的左闭右开区间。可用时长受淡入淡出和邻句约束。输入支持单声道或双声道 16 位 PCM WAV，每种语言合成一条无重叠的对白轨。
+- 计划逐句记录 `reasonCode` 和 `evidence`。用 `--out -` 只输出 JSON。每个阻断项都需要[人工决议](examples/course/decisions.json)。网页可打开本地工程并试听已提供的候选，缺少配套决议时仅供查看。
+- 两版时间线和完整工程各有摘要。可加 `media.path` 和 `media.sha256` 绑定母片实物。每次合成都重新核对计划。摘要负责识别变动，复核人身份由填写者声明，请把可信原件纳入版本管理。
+- 清单导出包含 `source_tool=revcut`、原素材区间、成片绝对时间字幕和每镜审批来源。编辑器可能要求重新关联本地素材。清单面向对白镜头，未覆盖任意特效、转场和完整剪辑轨道。
+
+## MCP 与智能体
+
+通过标准输入输出启动服务。没有指定 `--project` 时只提供示例。
+
+```json
+{
+  "mcpServers": {
+    "revcut": {
+      "command": "revcut",
+      "args": ["mcp", "--project", "/absolute/path/project.json"]
+    }
+  }
+}
+```
+
+`revcut_plan` 返回计划，`revcut_explain` 解释某条录音的判断依据，`revcut_propose_shorter` 只接收未锁定时长冲突的短译建议。加上 `--plan confirmed.json` 可查看已锁定的决议。服务不写文件、不审批、不合成，也不调用付费模型。详见 [Agent Skill](skills/revcut/SKILL.md) 和[安全说明](SECURITY.md)。
+
+## 开发与验证
+
+```sh
+npm ci
+npm run check
+npm run browser
+```
+
+浏览器验收需要本地 Google Chrome。离线构建与媒体样例详见[贡献指南](CONTRIBUTING.md)。项目使用 [MIT 许可](LICENSE)。

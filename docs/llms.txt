@@ -1,0 +1,14 @@
+# RevCut
+
+> Open-source, local three-way merge for multilingual video revisions.
+
+Compare two master timelines and approved per-language assets. Stable IDs or unique unchanged source ranges support automatic remapping. Edited text and roles invalidate text and voice approvals. Human locks and timing conflicts block unsafe reuse. RevCut does not infer a timeline from a flattened video.
+
+- [Live offline review](https://xixihhhh.github.io/revcut/)
+- [Course example](https://xixihhhh.github.io/revcut/course.zip)
+- [Project schema](https://xixihhhh.github.io/revcut/project.schema.json)
+- [CLI and installation](https://github.com/xixihhhh/revcut)
+- [Agent skill](https://github.com/xixihhhh/revcut/blob/main/skills/revcut/SKILL.md)
+- [Supply chain and disclosure](https://github.com/xixihhhh/revcut/blob/main/SECURITY.md)
+
+Inputs include shot-manifest v1.0, SRT and PCM WAV. Outputs include a review plan, Markdown diff, WAV stems, SRT and an interoperability manifest. Node.js 22.14+, FFmpeg and ffprobe are required to rebuild and verify local media. MIT.

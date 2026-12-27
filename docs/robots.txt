@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /revcut/
+Sitemap: https://xixihhhh.github.io/revcut/sitemap.xml

@@ -1,0 +1,45 @@
+---
+name: revcut
+description: Compare two video master timelines against approved multilingual subtitles and PCM WAV takes. Explain changed prices, shifted cues, timing conflicts and ambiguous identities, then verify a human-approved local rebuild.
+---
+
+# RevCut
+
+Use this skill for revision work with an old master, a new cut and reviewed language assets. Keep the originals and human decisions immutable. Never submit project audio to a remote service.
+
+## Install
+
+Use Node.js 22.14 or newer. FFmpeg and ffprobe must be on PATH for rendering and verification. Use either the versioned release or the Homebrew tap.
+
+```sh
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz
+revcut --version
+```
+
+```sh
+brew install xixihhhh/tap/revcut
+```
+
+## Inspect
+
+1. Work inside a local project directory. For a disposable example run `revcut demo`, then open `revcut-demo/plan.md`.
+2. Run `revcut plan --project project.json --out review.json`. Choose a fresh name. The command also creates `review.md`.
+3. Report the reuse denominator, changed source wording, affected language and cue, reason code, evidence and exact overrun. A short translation is a proposal. Changing text or voice requires independent approval.
+4. Treat `lockedByHuman` as immutable. Leave revoked, ambiguous or missing takes unresolved. Do not infer which duplicate belongs where, alter approval flags, forge a reviewer identity, change playback speed or bypass a stale hash.
+5. For a blocked price or term, request a reviewed new translation and recording. For timing, compare a re-recording against explicitly available silence. Preserve the earlier revisions.
+
+## Build only after explicit review
+
+A human can export `confirmed.json` from the [offline review desk](https://xixihhhh.github.io/revcut/) or confirm a reviewed decisions file with the CLI. Never self-confirm. When the user has provided the approved plan and requested a local build, use a fresh destination.
+
+```sh
+revcut apply --project project.json --plan confirmed.json --out delivery
+revcut verify --project project.json --plan confirmed.json --out delivery
+revcut export-manifest --project project.json --plan confirmed.json --lang en --out shot-manifest.json
+```
+
+Check every requested language, duration, subtitle interval and verification result. Report failed checks directly. Preserve earlier deliveries.
+
+## MCP
+
+Start `revcut mcp --project project.json` over stdio. The host chooses the project. `revcut_plan` reads the plan, `revcut_explain` accepts a language and cue key, and `revcut_propose_shorter` checks an unapproved shorter suggestion for a timing conflict. The MCP server cannot confirm or write a plan, modify a lock or render media.

@@ -1,0 +1,41 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Verify tag and set up FFmpeg
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run check
+      - name: Pack and exercise release artifact
+        run: |
+          npm pack --silent
+          ARCHIVE="revcut-${GITHUB_REF_NAME#v}.tgz"
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+          cd "$RUNNER_TEMP"
+          test "$(npx -y --package "$GITHUB_WORKSPACE/$ARCHIVE" revcut --version)" = "${GITHUB_REF_NAME#v}"
+          npx -y --package "$GITHUB_WORKSPACE/$ARCHIVE" revcut --help
+      - name: Publish versioned CLI and example
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARCHIVE="revcut-${GITHUB_REF_NAME#v}.tgz"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "RevCut $GITHUB_REF_NAME" \
+            --notes-file CHANGELOG.md "$ARCHIVE" "$ARCHIVE.sha256" docs/course.zip src/spec/project.schema.json

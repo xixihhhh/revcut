@@ -1,0 +1,164 @@
+[
+  {
+    "lang": "zh",
+    "key": "3",
+    "baseKey": "6",
+    "lockedByHuman": true
+  },
+  {
+    "lang": "zh",
+    "key": "4",
+    "baseKey": "4",
+    "lockedByHuman": true,
+    "replacement": {
+      "baseKey": "4",
+      "translation": "核对详情。",
+      "revision": 2,
+      "speaker": "host",
+      "wav": {
+        "path": "zh/10.wav",
+        "sha256": "8c117ca17f06ff6fd6e1bdf66c245d71ed572128e802f1f5d3f83de2102436c5",
+        "durationUs": 1397667
+      },
+      "textApproved": true,
+      "voiceApproved": true,
+      "timingApproved": true,
+      "lockedByHuman": true
+    }
+  },
+  {
+    "lang": "zh",
+    "key": "6",
+    "baseKey": "3",
+    "lockedByHuman": true
+  },
+  {
+    "lang": "zh",
+    "key": "7",
+    "baseKey": "7",
+    "lockedByHuman": true,
+    "replacement": {
+      "baseKey": "7",
+      "translation": "现在打八折。",
+      "revision": 2,
+      "speaker": "host",
+      "wav": {
+        "path": "zh/11.wav",
+        "sha256": "c8d6ac68d0a16a45bb39b0369e93b2ec055687f21b025b1500ea1ff388e2bc8f",
+        "durationUs": 1483000
+      },
+      "textApproved": true,
+      "voiceApproved": true,
+      "timingApproved": true,
+      "lockedByHuman": true
+    }
+  },
+  {
+    "lang": "en",
+    "key": "3",
+    "baseKey": "6",
+    "lockedByHuman": true
+  },
+  {
+    "lang": "en",
+    "key": "4",
+    "baseKey": "4",
+    "lockedByHuman": true,
+    "replacement": {
+      "baseKey": "4",
+      "translation": "Check details.",
+      "revision": 2,
+      "speaker": "host",
+      "wav": {
+        "path": "en/10.wav",
+        "sha256": "bbf4684ad70f286ed1fdb4a350eb359fd22a776be3c31af5dba1d082a6914959",
+        "durationUs": 1141667
+      },
+      "textApproved": true,
+      "voiceApproved": true,
+      "timingApproved": true,
+      "lockedByHuman": true
+    }
+  },
+  {
+    "lang": "en",
+    "key": "6",
+    "baseKey": "3",
+    "lockedByHuman": true
+  },
+  {
+    "lang": "en",
+    "key": "7",
+    "baseKey": "7",
+    "lockedByHuman": true,
+    "replacement": {
+      "baseKey": "7",
+      "translation": "Save twenty percent.",
+      "revision": 2,
+      "speaker": "host",
+      "wav": {
+        "path": "en/11.wav",
+        "sha256": "3520c9c3a680b48108d42ccdd9749457564ca5e9ec67e6f05f4cf22c35abc3da",
+        "durationUs": 1376334
+      },
+      "textApproved": true,
+      "voiceApproved": true,
+      "timingApproved": true,
+      "lockedByHuman": true
+    }
+  },
+  {
+    "lang": "ja",
+    "key": "3",
+    "baseKey": "6",
+    "lockedByHuman": true
+  },
+  {
+    "lang": "ja",
+    "key": "4",
+    "baseKey": "4",
+    "lockedByHuman": true,
+    "replacement": {
+      "baseKey": "4",
+      "translation": "詳細を確認。",
+      "revision": 2,
+      "speaker": "host",
+      "wav": {
+        "path": "ja/10.wav",
+        "sha256": "3aec33652db3ce0cbe83c550f93ae900c47d789cf856c7b303f74794ec59c4eb",
+        "durationUs": 1419000
+      },
+      "textApproved": true,
+      "voiceApproved": true,
+      "timingApproved": true,
+      "lockedByHuman": true
+    }
+  },
+  {
+    "lang": "ja",
+    "key": "6",
+    "baseKey": "3",
+    "lockedByHuman": true
+  },
+  {
+    "lang": "ja",
+    "key": "7",
+    "baseKey": "7",
+    "lockedByHuman": true,
+    "replacement": {
+      "baseKey": "7",
+      "translation": "二割引です。",
+      "revision": 2,
+      "speaker": "host",
+      "wav": {
+        "path": "ja/11.wav",
+        "sha256": "59cc160708f91c268db52213cf0046a543ee74825f2f2612d35019e848fd0e5a",
+        "durationUs": 1248334
+      },
+      "textApproved": true,
+      "voiceApproved": true,
+      "timingApproved": true,
+      "lockedByHuman": true
+    }
+  }
+]

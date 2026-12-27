@@ -1,0 +1,280 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xixihhhh.github.io/revcut/project.schema.json",
+  "title": "RevCut project v1",
+  "description": "Local WAV paths, SHA-256 and half-open intervals in integer microseconds. A key identifies a cue within one master. Only id is stable across cuts.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "revcut.project.v1"
+    },
+    "baseMaster": {
+      "$ref": "#/definitions/master"
+    },
+    "revisedMaster": {
+      "$ref": "#/definitions/master"
+    },
+    "localizedTracks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/asset"
+        }
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "baseMaster",
+    "revisedMaster",
+    "localizedTracks"
+  ],
+  "definitions": {
+    "master": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "durationUs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/cue"
+          }
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "aspectRatio": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*:[1-9][0-9]*$"
+        },
+        "media": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "path",
+            "sha256"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "durationUs",
+        "cues"
+      ]
+    },
+    "cue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "startUs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "endUs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "uri": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "inUs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "outUs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "uri",
+            "inUs",
+            "outUs"
+          ]
+        },
+        "semanticRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "fadeInUs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "fadeOutUs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "key",
+        "text",
+        "speaker",
+        "startUs",
+        "endUs"
+      ]
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+        },
+        "translation": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "wav": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^[^\\\\:\\u0000]+\\.[wW][aA][vV]$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "durationUs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "durationUs"
+          ]
+        },
+        "textApproved": {
+          "type": "boolean"
+        },
+        "voiceApproved": {
+          "type": "boolean"
+        },
+        "timingApproved": {
+          "type": "boolean"
+        },
+        "lockedByHuman": {
+          "type": "boolean"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/revision"
+          }
+        }
+      },
+      "required": [
+        "baseKey",
+        "translation",
+        "revision",
+        "speaker",
+        "wav",
+        "textApproved",
+        "voiceApproved",
+        "timingApproved",
+        "lockedByHuman"
+      ]
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "translation": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "revision",
+        "translation",
+        "reviewer"
+      ]
+    }
+  }
+}

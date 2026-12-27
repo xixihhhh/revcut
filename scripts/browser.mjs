@@ -1,0 +1,200 @@
+import { chromium } from 'playwright-core';
+import { strict as assert } from 'node:assert';
+import { mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { apply, verify, validatePlan, parseProject, serializeSrt, subtitles } from '../dist/index.js';
+
+const url = process.env.REVCUT_URL ?? 'http://127.0.0.1:4288/revcut/';
+const host = process.env.REVCUT_URL ? null : (await import('./serve.mjs')).server;
+mkdirSync('output/playwright', { recursive: true });
+const root = mkdtempSync(resolve('output/playwright/run-'));
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: true,
+  args: ['--use-mock-keychain'],
+});
+const errors = [];
+const report = { url, chrome: browser.version(), checks: [] };
+const log = (msg) => {
+  report.checks.push(msg);
+  console.log(msg);
+};
+const project = parseProject(JSON.parse(readFileSync('examples/course/project.json', 'utf8')));
+const save = async (page, selector, name) => {
+  const pending = page.waitForEvent('download');
+  await page.locator(selector).click();
+  const download = await pending;
+  assert.equal(download.suggestedFilename(), name);
+  await download.saveAs(join(root, name));
+  return readFileSync(join(root, name), 'utf8');
+};
+async function ready(page) {
+  await page.locator('.wave').first().waitFor({ timeout: 25000 });
+  assert.equal(await page.locator('.wave').count(), 27);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, {
+    timeout: 45000,
+  });
+}
+const checkWidth = async (page) => {
+  const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  assert.ok(widths[0] <= widths[1], 'Overflow ' + widths);
+};
+try {
+  for (const [w, h] of [
+    [1440, 1024],
+    [390, 844],
+    [320, 720],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width: w, height: h },
+      locale: 'en-US',
+      acceptDownloads: true,
+      isMobile: w < 600,
+      hasTouch: w < 600,
+    });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => {
+      errors.push(error.message);
+      console.error(error);
+    });
+    await page.addInitScript(() => {
+      // Observe the real buffer sources. Do not replace playback or alter audio levels.
+      window.scheduled = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        const samples = this.buffer.getChannelData(0);
+        window.scheduled.push({
+          length: this.buffer.length,
+          rate: this.buffer.sampleRate,
+          nonzero: samples.some((s) => Math.abs(s) > 0.01),
+        });
+        return start.apply(this, args);
+      };
+    });
+    await page.goto(url + (w === 390 ? '?webview=1' : ''), { waitUntil: 'domcontentloaded' });
+    await ready(page);
+    await checkWidth(page);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.equal(await page.locator('#webview').isVisible(), w === 390);
+    if (w === 390) await page.click('#dismiss');
+    assert.equal(await page.locator('.issue').count(), 4);
+    assert.equal(
+      await page
+        .locator('.discount .clipName')
+        .last()
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      true,
+    );
+    await page.screenshot({ path: join(root, 'desktop-' + w + '.png'), fullPage: true });
+    await page.click('#locale');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
+    await checkWidth(page);
+    await page.screenshot({ path: join(root, 'zh-' + w + '.png'), fullPage: true });
+    await page.click('#locale');
+    log(w + '×' + h + ' bilingual layout and real peaks');
+    if (w === 320) {
+      await context.close();
+      continue;
+    }
+    await page.click('#export');
+    assert.equal(await page.locator('#sign').count(), 0);
+    assert.equal(JSON.parse(await save(page, '#savePlan', 'plan.json')).summary.needsReview, 12);
+    await page.click('.close');
+    await page.click('#monitorToggle');
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll('video')).every((v) => v.readyState >= 2),
+    );
+    assert.deepEqual(
+      await page.locator('video').evaluateAll((nodes) => nodes.map((v) => v.duration)),
+      [22, 19.4],
+    );
+    await checkWidth(page);
+    await page.click('[data-sample="en-old"]');
+    await page.waitForFunction(() => window.scheduled.length > 0);
+    const before = await page.locator('.wave').first().getAttribute('style');
+    await page.click('[data-sample="en-new"]');
+    await page.waitForFunction(() => window.scheduled.length >= 2);
+    const after = await page.locator('.wave').first().getAttribute('style');
+    assert.notEqual(before, after);
+    const samples = await page.evaluate(() => window.scheduled);
+    assert.ok(samples.every((s) => s.nonzero));
+    assert.notEqual(samples[0].length, samples[1].length);
+    await page.click('#rewind');
+    await page.click('#monitorToggle');
+    await page.click('[data-version="old"]');
+    await page.click('#play');
+    await page.waitForFunction(() => window.scheduled.length >= 11);
+    await page.click('[data-version="new"]');
+    await page.click('#play');
+    await page.waitForFunction(() => window.scheduled.length >= 20);
+    await page.click('#rewind');
+    await page.locator('.wave[data-lang="ja"]').first().click();
+    await page.waitForFunction(() => window.scheduled.length > 20);
+    log(w + ' old/new Web Audio, full tracks and selected wave');
+    await page.click('[data-select="7"]');
+    await page.check('[data-approve="zh"]');
+    assert.match(await page.locator('#stats').textContent(), /11 to review/);
+    await page.click('#approveGroup');
+    assert.match(await page.locator('.reason').textContent(), /0.6/);
+    await page.click('#approveGroup');
+    await page.click('[data-swap="no"]');
+    assert.equal(
+      await page.locator('[data-sample="en-new"] .words').textContent(),
+      'Thank you very much.',
+    );
+    await page.click('[data-swap="yes"]');
+    assert.equal(await page.locator('[data-sample="en-new"] .words').textContent(), 'Thanks.');
+    await page.click('#approveGroup');
+    await page.click('#approveGroup');
+    await page.fill('#reviewer', 'Browser reviewer');
+    await page.click('#sign button');
+    await page.locator('[data-save="zh"]').waitFor();
+    const plan = JSON.parse(await save(page, '#savePlan', 'confirmed.json'));
+    const lines = await validatePlan(project, plan);
+    assert.equal(lines.length, 27);
+    for (const lang of ['en', 'ja', 'zh']) {
+      const data = await save(page, '[data-save="' + lang + '"]', lang + '.srt');
+      assert.equal(data, serializeSrt(subtitles(lines, lang)));
+    }
+    await page.click('.close');
+    assert.equal(await page.locator('[data-approve]:enabled').count(), 0);
+    if (w === 1440) {
+      const out = join(root, 'render');
+      await apply(project, plan, resolve('examples/course'), out);
+      const receipt = await verify(project, plan, resolve('examples/course'), out);
+      assert.equal(receipt.tracks.length, 3);
+      for (const t of receipt.tracks) assert.equal(t.frames, 931200);
+      log('Browser confirmation → FFmpeg → ffprobe and sample-by-sample verification');
+      await page.setInputFiles('#files', resolve('examples/course'));
+      await page.waitForFunction(() =>
+        document.getElementById('projectName').textContent.includes('Local project'),
+      );
+      assert.equal(await page.locator('#notice').isVisible(), false);
+      log('Opened local folder without an upload');
+    }
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await ready(page);
+    await page.click('#monitorToggle');
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll('video')).every((v) => v.readyState >= 2),
+    );
+    const status = await page.evaluate(async () => {
+      const response = await fetch('./uncached-sound.flac');
+      return [response.status, await response.text()];
+    });
+    assert.deepEqual(status, [503, 'Offline']);
+    await page.click('[data-sample="ja-new"]');
+    await page.waitForFunction(() => window.scheduled[0]?.nonzero === true);
+    await page.screenshot({ path: join(root, 'offline-' + w + '.png') });
+    log(w + ' offline reload, offline audio, 503 for non-navigation');
+    await context.close();
+  }
+  assert.deepEqual(errors, []);
+  writeFileSync(join(root, 'results.json'), JSON.stringify(report, null, 2));
+  console.log(root);
+} finally {
+  host?.close();
+  host?.closeAllConnections();
+  await browser.close();
+}

@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0",
+  "source_tool": "revcut",
+  "source": "revcut",
+  "fps": 30,
+  "aspect_ratio": "16:9",
+  "metadata": {
+    "language": "zh"
+  },
+  "tracks": [
+    {
+      "id": "v1",
+      "kind": "video"
+    }
+  ],
+  "shots": [
+    {
+      "id": "1",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 2,
+      "source_out_s": 4.2,
+      "timeline_in_s": 2,
+      "timeline_out_s": 4.2,
+      "dialogue_id": "course-1",
+      "dialogue": "欢迎来到结算课。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 2,
+          "end_s": 4.2,
+          "text": "欢迎来到结算课。"
+        }
+      ],
+      "extensions": {
+        "revcut": {
+          "fadeInUs": 50000,
+          "fadeOutUs": 50000
+        }
+      }
+    },
+    {
+      "id": "2",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 4.4,
+      "source_out_s": 6.3,
+      "timeline_in_s": 4.4,
+      "timeline_out_s": 6.3,
+      "dialogue_id": "course-2",
+      "dialogue": "请选择课程。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 4.4,
+          "end_s": 6.3,
+          "text": "请选择课程。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "3",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 6.5,
+      "source_out_s": 8.4,
+      "timeline_in_s": 6.5,
+      "timeline_out_s": 8.4,
+      "dialogue": "谢谢。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 6.5,
+          "end_s": 8.4,
+          "text": "谢谢。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "4",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 8.6,
+      "source_out_s": 11.2,
+      "timeline_in_s": 8.6,
+      "timeline_out_s": 11.2,
+      "dialogue_id": "course-4",
+      "dialogue": "请仔细核对课程详情。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 8.6,
+          "end_s": 11.2,
+          "text": "请仔细核对课程详情。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "5",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 11.4,
+      "source_out_s": 13.2,
+      "timeline_in_s": 11.4,
+      "timeline_out_s": 13.2,
+      "dialogue_id": "course-5",
+      "dialogue": "输入优惠码。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 11.4,
+          "end_s": 13.2,
+          "text": "输入优惠码。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "6",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 13.4,
+      "source_out_s": 15.3,
+      "timeline_in_s": 13.4,
+      "timeline_out_s": 15.3,
+      "dialogue": "谢谢。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 13.4,
+          "end_s": 15.3,
+          "text": "谢谢。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "7",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 15.5,
+      "source_out_s": 17.5,
+      "timeline_in_s": 15.5,
+      "timeline_out_s": 17.5,
+      "dialogue_id": "course-7",
+      "dialogue": "现在打九折。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 15.5,
+          "end_s": 17.5,
+          "text": "现在打九折。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "8",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 17.7,
+      "source_out_s": 19.5,
+      "timeline_in_s": 17.7,
+      "timeline_out_s": 19.5,
+      "dialogue_id": "course-8",
+      "dialogue": "确认订单。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 17.7,
+          "end_s": 19.5,
+          "text": "确认订单。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    },
+    {
+      "id": "9",
+      "track_id": "v1",
+      "source_uri": "course.mp4",
+      "source_in_s": 19.7,
+      "source_out_s": 21.8,
+      "timeline_in_s": 19.7,
+      "timeline_out_s": 21.8,
+      "dialogue_id": "course-9",
+      "dialogue": "学习愉快。",
+      "speaker": "host",
+      "subtitles": [
+        {
+          "start_s": 19.7,
+          "end_s": 21.8,
+          "text": "学习愉快。"
+        }
+      ],
+      "extensions": {
+        "revcut": {}
+      }
+    }
+  ],
+  "extensions": {
+    "revcut": {
+      "version": "v1",
+      "durationUs": 22000000,
+      "media": {
+        "path": "course.mp4",
+        "sha256": "e1d6815b75169d5509da429f3f7ef5e939454581def8143a68325101cb79f22e"
+      }
+    }
+  }
+}

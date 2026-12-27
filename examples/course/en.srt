@@ -1,0 +1,35 @@
+1
+00:00:02,000 --> 00:00:04,200
+Welcome to checkout.
+
+2
+00:00:04,400 --> 00:00:06,300
+Choose your course.
+
+3
+00:00:06,500 --> 00:00:08,400
+Thank you very much.
+
+4
+00:00:08,600 --> 00:00:11,200
+Please double-check all the course details.
+
+5
+00:00:11,400 --> 00:00:13,200
+Enter your code.
+
+6
+00:00:13,400 --> 00:00:15,300
+Thanks.
+
+7
+00:00:15,500 --> 00:00:17,500
+Save ten percent.
+
+8
+00:00:17,700 --> 00:00:19,500
+Confirm your order.
+
+9
+00:00:19,700 --> 00:00:21,800
+Enjoy the course.

@@ -1,0 +1,41 @@
+{
+  "zh": [
+    "欢迎来到结算课。",
+    "请选择课程。",
+    "非常感谢您。",
+    "请仔细核对课程详情。",
+    "输入优惠码。",
+    "谢谢。",
+    "现在打九折。",
+    "确认订单。",
+    "学习愉快。",
+    "核对详情。",
+    "现在打八折。"
+  ],
+  "en": [
+    "Welcome to checkout.",
+    "Choose your course.",
+    "Thank you very much.",
+    "Please double-check all the course details.",
+    "Enter your code.",
+    "Thanks.",
+    "Save ten percent.",
+    "Confirm your order.",
+    "Enjoy the course.",
+    "Check details.",
+    "Save twenty percent."
+  ],
+  "ja": [
+    "決済のレッスンです。",
+    "コースを選びます。",
+    "ありがとうございます。",
+    "コースの詳細をよく確認します。",
+    "コードを入力。",
+    "ありがとう。",
+    "一割引です。",
+    "注文を確定。",
+    "楽しく学びましょう。",
+    "詳細を確認。",
+    "二割引です。"
+  ]
+}

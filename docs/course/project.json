@@ -1,0 +1,695 @@
+{
+  "schema": "revcut.project.v1",
+  "baseMaster": {
+    "version": "v1",
+    "fps": 30,
+    "aspectRatio": "16:9",
+    "durationUs": 22000000,
+    "cues": [
+      {
+        "key": "1",
+        "id": "course-1",
+        "speaker": "host",
+        "startUs": 2000000,
+        "endUs": 4200000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 2000000,
+          "outUs": 4200000
+        },
+        "text": "欢迎来到结算课。",
+        "fadeInUs": 50000,
+        "fadeOutUs": 50000
+      },
+      {
+        "key": "2",
+        "id": "course-2",
+        "speaker": "host",
+        "startUs": 4400000,
+        "endUs": 6300000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 4400000,
+          "outUs": 6300000
+        },
+        "text": "请选择课程。"
+      },
+      {
+        "key": "3",
+        "speaker": "host",
+        "startUs": 6500000,
+        "endUs": 8400000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 6500000,
+          "outUs": 8400000
+        },
+        "text": "谢谢。"
+      },
+      {
+        "key": "4",
+        "id": "course-4",
+        "speaker": "host",
+        "startUs": 8600000,
+        "endUs": 11200000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 8600000,
+          "outUs": 11200000
+        },
+        "text": "请仔细核对课程详情。"
+      },
+      {
+        "key": "5",
+        "id": "course-5",
+        "speaker": "host",
+        "startUs": 11400000,
+        "endUs": 13200000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 11400000,
+          "outUs": 13200000
+        },
+        "text": "输入优惠码。"
+      },
+      {
+        "key": "6",
+        "speaker": "host",
+        "startUs": 13400000,
+        "endUs": 15300000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 13400000,
+          "outUs": 15300000
+        },
+        "text": "谢谢。"
+      },
+      {
+        "key": "7",
+        "id": "course-7",
+        "speaker": "host",
+        "startUs": 15500000,
+        "endUs": 17500000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 15500000,
+          "outUs": 17500000
+        },
+        "text": "现在打九折。"
+      },
+      {
+        "key": "8",
+        "id": "course-8",
+        "speaker": "host",
+        "startUs": 17700000,
+        "endUs": 19500000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 17700000,
+          "outUs": 19500000
+        },
+        "text": "确认订单。"
+      },
+      {
+        "key": "9",
+        "id": "course-9",
+        "speaker": "host",
+        "startUs": 19700000,
+        "endUs": 21800000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 19700000,
+          "outUs": 21800000
+        },
+        "text": "学习愉快。"
+      }
+    ],
+    "media": {
+      "path": "course.mp4",
+      "sha256": "e1d6815b75169d5509da429f3f7ef5e939454581def8143a68325101cb79f22e"
+    }
+  },
+  "revisedMaster": {
+    "version": "v2",
+    "fps": 30,
+    "aspectRatio": "16:9",
+    "durationUs": 19400000,
+    "cues": [
+      {
+        "key": "1",
+        "id": "course-1",
+        "speaker": "host",
+        "startUs": 0,
+        "endUs": 2200000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 2000000,
+          "outUs": 4200000
+        },
+        "text": "欢迎来到结算课。",
+        "fadeInUs": 50000,
+        "fadeOutUs": 50000
+      },
+      {
+        "key": "2",
+        "id": "course-2",
+        "speaker": "host",
+        "startUs": 2400000,
+        "endUs": 4300000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 4400000,
+          "outUs": 6300000
+        },
+        "text": "请选择课程。"
+      },
+      {
+        "key": "3",
+        "speaker": "host",
+        "startUs": 4500000,
+        "endUs": 6400000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 13400000,
+          "outUs": 15300000
+        },
+        "text": "谢谢。"
+      },
+      {
+        "key": "4",
+        "id": "course-4",
+        "speaker": "host",
+        "startUs": 6600000,
+        "endUs": 8600000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 8600000,
+          "outUs": 10600000
+        },
+        "text": "请仔细核对课程详情。"
+      },
+      {
+        "key": "5",
+        "id": "course-5",
+        "speaker": "host",
+        "startUs": 8800000,
+        "endUs": 10600000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 11400000,
+          "outUs": 13200000
+        },
+        "text": "输入优惠码。"
+      },
+      {
+        "key": "6",
+        "speaker": "host",
+        "startUs": 10800000,
+        "endUs": 12700000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 6500000,
+          "outUs": 8400000
+        },
+        "text": "谢谢。"
+      },
+      {
+        "key": "7",
+        "id": "course-7",
+        "speaker": "host",
+        "startUs": 12900000,
+        "endUs": 14900000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 15500000,
+          "outUs": 17500000
+        },
+        "text": "现在打八折。"
+      },
+      {
+        "key": "8",
+        "id": "course-8",
+        "speaker": "host",
+        "startUs": 15100000,
+        "endUs": 16900000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 17700000,
+          "outUs": 19500000
+        },
+        "text": "确认订单。"
+      },
+      {
+        "key": "9",
+        "id": "course-9",
+        "speaker": "host",
+        "startUs": 17100000,
+        "endUs": 19200000,
+        "source": {
+          "uri": "course.mp4",
+          "inUs": 19700000,
+          "outUs": 21800000
+        },
+        "text": "学习愉快。"
+      }
+    ],
+    "media": {
+      "path": "revised.mp4",
+      "sha256": "2469596acc37dd81af4cfd931562cae71ebd3de0c379ca089bdfec20f877954b"
+    }
+  },
+  "localizedTracks": {
+    "zh": [
+      {
+        "baseKey": "1",
+        "translation": "欢迎来到结算课。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/1.wav",
+          "sha256": "d053c268bbd24b2749901a6ac5613fb35e0379731367c4cedd38dfd4d8c7a388",
+          "durationUs": 1909667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "2",
+        "translation": "请选择课程。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/2.wav",
+          "sha256": "9df0556482b166c3368b2365626a9be5b010b35b115ec42c1bf16ed9a700b523",
+          "durationUs": 1632334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": true
+      },
+      {
+        "baseKey": "3",
+        "translation": "非常感谢您。",
+        "revision": 2,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/3.wav",
+          "sha256": "297bc1a049e65c090d105466ae3a6670b4f5a8a5724f0c183be1ad697600d58f",
+          "durationUs": 1568334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": true,
+        "history": [
+          {
+            "revision": 1,
+            "translation": "谢谢。",
+            "reviewer": "Course editor"
+          }
+        ]
+      },
+      {
+        "baseKey": "4",
+        "translation": "请仔细核对课程详情。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/4.wav",
+          "sha256": "32af90531c7922ea22ebdc490a4aa29041b7e11d716bc0c4f0fd0aa8e083fa02",
+          "durationUs": 2507000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "5",
+        "translation": "输入优惠码。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/5.wav",
+          "sha256": "98f33c2f75885b32ca95d4fbfad257e9daea1693d14ba667e8d8490d3ed2254e",
+          "durationUs": 1504334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "6",
+        "translation": "谢谢。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/6.wav",
+          "sha256": "5bea5340e1e016ae2d3243e2998536174bd41f05858d683eb7fb7bfad6954caa",
+          "durationUs": 971000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "7",
+        "translation": "现在打九折。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/7.wav",
+          "sha256": "150d84966465924c31283e02365d09e7b7e5edf5cd2f5489e675242af63f15c2",
+          "durationUs": 1525667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "8",
+        "translation": "确认订单。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/8.wav",
+          "sha256": "4f49a229c57ecfe3822d3efa4a1b5b5a30ab09dddc3bdf7b2f8db4668148c611",
+          "durationUs": 1333667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "9",
+        "translation": "学习愉快。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "zh/9.wav",
+          "sha256": "8989913658682055fe2332e66c15847a88fda46dbe3ae003edc0b1a022160dc6",
+          "durationUs": 1291000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      }
+    ],
+    "en": [
+      {
+        "baseKey": "1",
+        "translation": "Welcome to checkout.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/1.wav",
+          "sha256": "dcb6349f872ab7ee8d819db68310b7827116e334dad2c03074584bb3e6498659",
+          "durationUs": 1397667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "2",
+        "translation": "Choose your course.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/2.wav",
+          "sha256": "be6c13fcd2ab1822054d9e5c8bdc785328e997f29499ef8381de8c09cfc3f0f0",
+          "durationUs": 1120334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": true
+      },
+      {
+        "baseKey": "3",
+        "translation": "Thank you very much.",
+        "revision": 2,
+        "speaker": "host",
+        "wav": {
+          "path": "en/3.wav",
+          "sha256": "3db1e59f8997ec3f3faaab8479a8787643e3de75aaf52975efb948f45530f496",
+          "durationUs": 1333667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": true,
+        "history": [
+          {
+            "revision": 1,
+            "translation": "Thanks.",
+            "reviewer": "Course editor"
+          }
+        ]
+      },
+      {
+        "baseKey": "4",
+        "translation": "Please double-check all the course details.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/4.wav",
+          "sha256": "2413d06339b814ada714f849c285f7e025a45b1144812ed1a1c79dad7b6b7b9e",
+          "durationUs": 2357667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "5",
+        "translation": "Enter your code.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/5.wav",
+          "sha256": "8afa7a340a060fb690b07e05c250635fcd881c832e485914a80aac4f17e692e2",
+          "durationUs": 1099000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "6",
+        "translation": "Thanks.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/6.wav",
+          "sha256": "24b64b63509e87ba403734bb5f66fd72870ae958e73a82f007d8b3733deda51c",
+          "durationUs": 800334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "7",
+        "translation": "Save ten percent.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/7.wav",
+          "sha256": "f9746e9e670a7c215f3b02a0cbd7f79749c2676310677dbab6b6f73dd3fe3f12",
+          "durationUs": 1333667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "8",
+        "translation": "Confirm your order.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/8.wav",
+          "sha256": "551578867a68b960b3ef07fcc5bcc6204fddc81e0f183d4572d4518494a2831c",
+          "durationUs": 1184334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "9",
+        "translation": "Enjoy the course.",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "en/9.wav",
+          "sha256": "5799a2d99ab43fdf6460fb407c5b97cb1227a921d817b07ba4c1053ef0cdee69",
+          "durationUs": 1184334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      }
+    ],
+    "ja": [
+      {
+        "baseKey": "1",
+        "translation": "決済のレッスンです。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/1.wav",
+          "sha256": "5703cb074019f767f95fbb566df68b979daef3e4c432df9550bf0ad159a9cdc2",
+          "durationUs": 1419000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "2",
+        "translation": "コースを選びます。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/2.wav",
+          "sha256": "b75ae3cfe58d809c3b8fc1d46cf4d6729a03e9809b83bac2214292e8db1d5edc",
+          "durationUs": 1312334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": true
+      },
+      {
+        "baseKey": "3",
+        "translation": "ありがとうございます。",
+        "revision": 2,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/3.wav",
+          "sha256": "032c3d14ca6cdf3d889ca744ba9d37933535d0feb578ca51312e87a727b35277",
+          "durationUs": 1483000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": true,
+        "history": [
+          {
+            "revision": 1,
+            "translation": "ありがとう。",
+            "reviewer": "Course editor"
+          }
+        ]
+      },
+      {
+        "baseKey": "4",
+        "translation": "コースの詳細をよく確認します。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/4.wav",
+          "sha256": "4034ecd58c6a65528270c3e08a155e3292e0d26a27ccc21fa2375b53f817e1bd",
+          "durationUs": 2357667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "5",
+        "translation": "コードを入力。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/5.wav",
+          "sha256": "b8ddd22757f80e7f1691bbb8c7ac5917c10acad1749ae1d9210195c5f083a4c3",
+          "durationUs": 1333667
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "6",
+        "translation": "ありがとう。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/6.wav",
+          "sha256": "d910db1922b8a70fe979fe531595adebef0ee79d06165e1edbb10ad24e7310f5",
+          "durationUs": 1035000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "7",
+        "translation": "一割引です。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/7.wav",
+          "sha256": "8a5f9110d59a59ae75be318cd31dfb823cdd211edfba4615b97a63edd9cfbf5c",
+          "durationUs": 1355000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "8",
+        "translation": "注文を確定。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/8.wav",
+          "sha256": "d174aa70cbd0193ec79b212b777388c33db38c47b0398846848130257bb5b488",
+          "durationUs": 1376334
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      },
+      {
+        "baseKey": "9",
+        "translation": "楽しく学びましょう。",
+        "revision": 1,
+        "speaker": "host",
+        "wav": {
+          "path": "ja/9.wav",
+          "sha256": "4a3e942b631a2df1397af50720ec2ece7c2b5cca7c92d56279606788270a4e4f",
+          "durationUs": 1547000
+        },
+        "textApproved": true,
+        "voiceApproved": true,
+        "timingApproved": true,
+        "lockedByHuman": false
+      }
+    ]
+  }
+}

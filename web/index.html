@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RevCut — Three-way merge for multilingual video revisions</title>
+    <meta
+      name="description"
+      content="Review a new master against approved dubbing and subtitles. Remap unchanged takes, flag risky edits and rebuild local WAV stems and SRT files with FFmpeg."
+    />
+    <meta name="theme-color" content="#0e1116" />
+    <link rel="canonical" href="https://xixihhhh.github.io/revcut/" />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./style.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://xixihhhh.github.io/revcut/" />
+    <meta property="og:title" content="RevCut — Merge multilingual video revisions" />
+    <meta
+      property="og:description"
+      content="Hear two cuts of a three-language course, resolve the changed lines and export a review for FFmpeg."
+    />
+    <meta property="og:image" content="https://xixihhhh.github.io/revcut/assets/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "RevCut",
+            "url": "https://xixihhhh.github.io/revcut/",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "macOS, Linux, Windows, Web",
+            "softwareVersion": "0.1.0",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "description": "Review revised masters against approved translations, local WAV takes and subtitle timing."
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "RevCut",
+            "codeRepository": "https://github.com/xixihhhh/revcut",
+            "programmingLanguage": "TypeScript",
+            "runtimePlatform": "Node.js",
+            "version": "0.1.0",
+            "license": "https://github.com/xixihhhh/revcut/blob/main/LICENSE",
+            "downloadUrl": "https://github.com/xixihhhh/revcut/releases/download/v0.1.0/revcut-0.1.0.tgz"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="webview" hidden>
+      <span
+        data-en="Open in your browser to save files and keep this session offline."
+        data-zh="请用系统浏览器打开，方便保存文件和离线使用。"
+        >Open in your browser to save files and keep this session offline.</span
+      ><button id="dismiss" aria-label="Close">×</button>
+    </div>
+    <header>
+      <div class="wrap mast">
+        <a class="brand" href="./" aria-label="RevCut"
+          ><img src="./assets/favicon.svg" width="38" height="38" alt="" />RevCut</a
+        >
+        <span class="version">v0.1.0</span>
+        <nav>
+          <span id="offline" aria-live="polite"></span>
+          <a href="#guide" data-en="Guide" data-zh="指南">Guide</a>
+          <a aria-label="GitHub" class="github" href="https://github.com/xixihhhh/revcut"
+            ><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .7a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.2.8-.5v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.6-1.3-1.6-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.3 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11.3 11.3 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v2.9c0 .3.2.6.8.5A11.5 11.5 0 0 0 12 .7Z"
+              /></svg
+          ></a>
+          <button id="locale" lang="zh-CN">中文</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1 data-en="Multilingual revision review" data-zh="多语改版审阅台">
+            Multilingual revision review
+          </h1>
+          <p
+            id="projectName"
+            data-en="Checkout course · Three languages · Two master cuts"
+            data-zh="结算课程 · 三种语言 · 两版母片"
+          >
+            Checkout course · Three languages · Two master cuts
+          </p>
+        </div>
+        <div class="actions">
+          <button id="open">
+            <span data-icon="folder"></span
+            ><span data-en="Open project" data-zh="打开工程">Open project</span>
+          </button>
+          <input type="file" id="files" webkitdirectory multiple hidden />
+          <button id="export" class="primary" disabled>
+            <span data-icon="download"></span
+            ><span data-en="Export review" data-zh="导出审阅结果">Export review</span>
+          </button>
+        </div>
+      </div>
+      <p id="notice" role="status" hidden></p>
+      <section id="desk" aria-label="Timeline">
+        <div class="transport">
+          <div class="playTools">
+            <button id="play" class="round" aria-label="Play revised cut" disabled>
+              <span data-icon="play"></span>
+            </button>
+            <button id="rewind" class="quiet" aria-label="Return to start">
+              <span data-icon="restart"></span>
+            </button>
+            <span id="clock">00:00.000</span>
+            <div class="toggle" id="ab">
+              <button data-version="old">v1</button><button data-version="new" class="on">v2</button>
+            </div>
+            <select id="listen" aria-label="Listening language"></select>
+          </div>
+          <div class="statusTools">
+            <div id="stats"></div>
+            <button
+              class="previewToggle"
+              id="monitorToggle"
+              aria-expanded="false"
+              aria-controls="monitor"
+              hidden
+            >
+              <span data-icon="film"></span
+              ><span data-en="Compare video" data-zh="对比画面">Compare video</span>
+            </button>
+          </div>
+        </div>
+        <div id="monitor" hidden>
+          <button class="screen" data-preview="old">
+            <video playsinline muted preload="none"></video><span class="cutId">v1</span
+            ><span class="caption"></span>
+          </button>
+          <button class="screen" data-preview="new">
+            <video playsinline muted preload="none"></video><span class="cutId">v2</span
+            ><span class="caption"></span>
+          </button>
+        </div>
+        <div id="timeline">
+          <p data-en="Reading the three language tracks…" data-zh="正在读取三条语言轨道…">
+            Reading the three language tracks…
+          </p>
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <section class="review" id="review" aria-label="Review queue">
+        <div class="queue">
+          <div class="sectionHead">
+            <h2 data-en="Review queue" data-zh="待复核">Review queue</h2>
+            <span id="count"></span>
+          </div>
+          <div id="issues"></div>
+        </div>
+        <div class="inspector" id="inspector"></div>
+      </section>
+      <noscript
+        >Enable JavaScript for offline playback and review, or use the command line project linked
+        below.</noscript
+      >
+      <section id="guide">
+        <h2 data-en="Merge a new cut without losing approved work" data-zh="母片更新，保留已经审过的工作">
+          Merge a new cut without losing approved work
+        </h2>
+        <p
+          data-en="RevCut compares the old master, the revised edit and your approved translations and recordings. A stable dialogue ID or a unique matching source range can carry a take forward. Changed numbers, prices, roles and negation revoke approval. Repeated lines and tight windows need a human decision."
+          data-zh="RevCut 对比旧母片、新剪辑和审过的译文与录音。有稳定台词 ID 或唯一匹配的源区间时，原配音可以跟随镜头移动。数字、价格、角色和否定词改变会撤审，重复台词和时长不足需要人工处理。"
+        >
+          RevCut compares the old master, the revised edit and your approved translations and recordings.
+          A stable dialogue ID or a unique matching source range can carry a take forward. Changed
+          numbers, prices, roles and negation revoke approval. Repeated lines and tight windows need a
+          human decision.
+        </p>
+        <p
+          data-en="Play either master or a single take. Review the changed discount, shorter scene and swapped thank-yous in all three languages. Save the confirmed plan and SRT, then use the local CLI to rebuild and verify WAV stems with FFmpeg. The included speech is synthetic. Your files stay on this device."
+          data-zh="试听整版或单句，复核三语折扣、缩短的镜头和互换的两句谢谢。导出确认计划与 SRT 后，可用本地命令行和 FFmpeg 重建并校验分轨 WAV。示例使用合成语音，工程文件只在本机处理。"
+        >
+          Play either master or a single take. Review the changed discount, shorter scene and swapped
+          thank-yous in all three languages. Save the confirmed plan and SRT, then use the local CLI to
+          rebuild and verify WAV stems with FFmpeg. The included speech is synthetic. Your files stay on
+          this device.
+        </p>
+        <div class="links">
+          <a href="./course.zip" download data-en="Download the course project" data-zh="下载课程工程"
+            >Download the course project</a
+          >
+          <a href="./project.schema.json" data-en="Project schema" data-zh="工程协议">Project schema</a>
+          <a
+            href="https://github.com/xixihhhh/revcut#command-line"
+            data-en="CLI &amp; MCP guide"
+            data-zh="命令行和 MCP 指南"
+            >CLI &amp; MCP guide</a
+          >
+          <a
+            href="https://github.com/xixihhhh/revcut/releases/tag/v0.1.0"
+            data-en="Release v0.1.0"
+            data-zh="下载 v0.1.0"
+            >Release v0.1.0</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      RevCut <span>MIT</span
+      ><a href="https://github.com/xixihhhh/revcut/discussions" data-en="Discussions" data-zh="讨论区"
+        >Discussions</a
+      >
+    </footer>
+    <dialog id="downloads">
+      <form method="dialog"><button class="close quiet" aria-label="Close">×</button></form>
+      <div id="dialogContent"></div>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

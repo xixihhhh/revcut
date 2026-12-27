@@ -1,0 +1,67 @@
+{
+  "name": "revcut",
+  "version": "0.1.0",
+  "description": "Git-style three-way merge for approved subtitles and dub tracks across master revisions.",
+  "license": "MIT",
+  "author": "xixihhhh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xixihhhh/revcut.git"
+  },
+  "homepage": "https://xixihhhh.github.io/revcut/",
+  "type": "module",
+  "bin": {
+    "revcut": "dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./project.schema.json": "./src/spec/project.schema.json"
+  },
+  "files": [
+    "dist",
+    "examples/course",
+    "src/spec/project.schema.json",
+    "skills/revcut",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "src/spec/types.ts",
+    "src/spec/README.md",
+    "CONTRIBUTING.md"
+  ],
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build:cli": "node scripts/schema.mjs && tsc -p tsconfig.json && node scripts/finish.mjs",
+    "build:web": "node scripts/site.mjs",
+    "build": "npm run build:cli && npm run build:web",
+    "typecheck": "tsc -p tsconfig.check.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run build && npm run typecheck && vitest run && npm audit --audit-level=high",
+    "prepack": "npm run build:cli",
+    "serve": "node scripts/serve.mjs",
+    "browser": "node scripts/browser.mjs",
+    "media": "node scripts/media.mjs",
+    "pretest": "npm run build:cli",
+    "fixture": "npm run build:cli && node scripts/fixture.mjs",
+    "course": "node scripts/course.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^18.3.20",
+    "@types/react-dom": "^18.3.7",
+    "ajv": "^8.21.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}
