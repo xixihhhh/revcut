@@ -41,6 +41,7 @@
   "scripts": {
     "build:cli": "node scripts/schema.mjs && tsc -p tsconfig.json && node scripts/finish.mjs",
     "build:web": "node scripts/site.mjs",
+    "demo:audio": "npm run build:cli && node scripts/dub-review-audio.mjs",
     "build": "npm run build:cli && npm run build:web",
     "typecheck": "tsc -p tsconfig.check.json --noEmit",
     "test": "vitest run",

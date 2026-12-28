@@ -313,6 +313,31 @@ try {
     log(w + ' offline reload, offline audio, 503 for non-navigation');
     if (w === 1440) await localReview(page, w, false);
     await localReview(page, w, true);
+    await page.click('.dub-link');
+    await page.locator('.take').first().waitFor();
+    assert.equal(await page.locator('.take').count(), 27);
+    const counts = async () => page.locator('#reuse, #hold').allTextContents();
+    assert.deepEqual(await counts(), ['15', '12']);
+    await page.click('#locale');
+    await checkWidth(page);
+    await page.click('#revoke');
+    assert.deepEqual(await counts(), ['14', '13']);
+    await page.click('#replace');
+    assert.deepEqual(await counts(), ['0', '27']);
+    await page.click('#force-export');
+    assert.equal(await page.locator('#result.blocked').count(), 1);
+    await page.click('#reset');
+    for (const lang of ['en', 'ja', 'zh']) {
+      await page.click('[data-voice="' + lang + '"]');
+      await page.click('#play');
+      await page.waitForFunction(() => {
+        const audio = document.querySelector('audio');
+        return !audio.paused && audio.currentTime > 0.05 && Math.abs(audio.duration - 15) < 0.1;
+      });
+      await page.click('#play');
+    }
+    await checkWidth(page);
+    log(w + ' offline dub review, three languages and export guard');
     await context.close();
   }
   assert.deepEqual(errors, []);

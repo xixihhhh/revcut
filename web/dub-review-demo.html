@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RevCut — 15-second multilingual dub review</title>
+    <meta
+      name="description"
+      content="Listen to M&amp;E ducking in English, Japanese and Chinese. Revoke a take, swap the sound bed and try exporting an unfinished review. No installation needed."
+    />
+    <meta name="theme-color" content="#0e1116" />
+    <link rel="canonical" href="https://xixihhhh.github.io/revcut/dub-review-demo.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RevCut — 15-second multilingual dub review" />
+    <meta
+      property="og:description"
+      content="Hear the sound bed drop by 12 dB and see why 12 of 27 takes need another listen."
+    />
+    <meta property="og:url" content="https://xixihhhh.github.io/revcut/dub-review-demo.html" />
+    <meta property="og:image" content="https://xixihhhh.github.io/revcut/assets/social-preview.png" />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./dub-review.css" />
+    <script defer src="./dub-review.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap mast">
+        <a class="brand home" href="./"
+          ><img src="./assets/favicon.svg" width="38" height="38" alt="" />RevCut</a
+        >
+        <nav>
+          <a class="home" href="./" data-zh="完整审阅台">Review desk</a>
+          <button id="locale" lang="zh-CN" hidden>中文</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1 data-zh="15 秒多语配音审听">15-second dub review</h1>
+          <p data-zh="听背景声如何降低 12 dB，再试试哪些改动会拦下导出。">
+            Hear the background drop by 12 dB under dialogue. Then test what stops an export.
+          </p>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="listen" aria-labelledby="listen-title">
+          <h2 id="listen-title" class="sr" data-zh="试听参考混音">Listen to the reference mix</h2>
+          <audio id="player" preload="auto" src="./assets/dub/keys-en.ogg" controls></audio>
+          <noscript>
+            <p>
+              English, Japanese and Chinese reference mixes use the same nine lines. Enable JavaScript for
+              the waveform and review controls.
+            </p>
+            <p lang="zh-CN">
+              这里可以试听三语参考混音。启用 JavaScript 后可查看波形、撤销审批、替换底轨和试验导出拦截。
+            </p>
+            <p lang="ja">日本語</p>
+            <audio src="./assets/dub/keys-ja.ogg" controls preload="metadata"></audio>
+            <p lang="zh-CN">中文</p>
+            <audio src="./assets/dub/keys-zh.ogg" controls preload="metadata"></audio>
+          </noscript>
+          <div id="studio" hidden>
+            <div class="controls">
+              <div class="playback">
+                <button id="play" class="primary" aria-label="Play"></button>
+                <span id="time">0:00.0</span><span class="duration">/ 0:15</span>
+              </div>
+              <div class="switch" id="voice" role="group" aria-label="Dubbing language">
+                <button data-voice="en" lang="en">English</button>
+                <button data-voice="ja" lang="ja">日本語</button>
+                <button data-voice="zh" lang="zh-CN">中文</button>
+              </div>
+            </div>
+            <div class="ruler" aria-hidden="true">
+              <span>0s</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15s</span>
+            </div>
+            <div class="timeline">
+              <div class="track-label">
+                <span data-zh="配音">Voice</span><span id="track-name"></span>
+              </div>
+              <svg
+                id="dialogue"
+                viewBox="0 0 750 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              ></svg>
+              <div class="track-label"><span id="bed-name"></span><span id="amount">−12 dB</span></div>
+              <svg
+                id="ambience"
+                viewBox="0 0 750 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              ></svg>
+              <div id="cursor"></div>
+              <input
+                type="range"
+                id="seek"
+                min="0"
+                max="15"
+                value="0"
+                step="0.01"
+                aria-label="Seek audio"
+              />
+            </div>
+            <p id="caption"></p>
+            <div class="monitor">
+              <div class="switch" id="mode" role="group" aria-label="Listen to">
+                <button data-mode="mix" data-zh="混音">Full mix</button>
+                <button data-mode="duck" data-zh="闪避底轨">Ducked M&amp;E</button>
+                <button data-mode="raw" data-zh="原始底轨">Original M&amp;E</button>
+              </div>
+              <span class="highlight" data-zh="闪避区">Ducking windows</span>
+            </div>
+            <p
+              id="sound-error"
+              role="alert"
+              hidden
+              data-zh="这段音频暂时无法播放。请联网刷新一次，或用支持 Ogg Opus 的浏览器打开。"
+            >
+              This preview could not play. Reload online or try a browser with Ogg Opus support.
+            </p>
+          </div>
+        </section>
+        <section class="trial" aria-labelledby="trial-title" hidden>
+          <div class="split">
+            <h2 id="trial-title" data-zh="试改审批">Test the approvals</h2>
+            <button id="reset" class="quiet">
+              <span data-icon="restart"></span><span data-zh="重置">Reset</span>
+            </button>
+          </div>
+          <div class="totals" aria-live="polite" aria-atomic="true">
+            <div><strong id="reuse"></strong><span data-zh="可复用">Reusable</span></div>
+            <div><strong id="hold"></strong><span data-zh="拦停待审">On hold</span></div>
+          </div>
+          <div id="strip" aria-hidden="true"></div>
+          <div class="experiments">
+            <button id="revoke">
+              <span data-icon="mic"></span><span data-zh="撤销第 4 句审批">Revoke approval for #04</span>
+            </button>
+            <button id="replace">
+              <span data-icon="swap"></span
+              ><span data-zh="替换 M&amp;E 底轨，触发全轨重审">Replace M&amp;E and recheck all</span>
+            </button>
+            <button id="force-export">
+              <span data-icon="lock"></span
+              ><span data-zh="尝试强行导出未确认句">Try exporting unconfirmed takes</span>
+            </button>
+          </div>
+          <p id="result" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <section class="ledger" aria-labelledby="ledger-title" hidden>
+        <div class="split">
+          <h2 id="ledger-title" data-zh="跨镜对白台账">Cross-shot takes</h2>
+          <span data-zh="9 句对白 × 3 种语言">9 lines × 3 languages</span>
+        </div>
+        <p data-zh="点任意一句试听已签回的参考混音。这里的试改只影响下方台账，不会签回或写出文件。">
+          Select a line to hear the signed reference mix. Trial changes only affect this ledger. No files
+          are signed or written.
+        </p>
+        <div id="ledger"></div>
+      </section>
+      <section class="notes">
+        <h2 data-zh="怎样听出闪避？">What should I listen for?</h2>
+        <p
+          data-zh="切换「原始底轨」和「闪避底轨」，听第 4 秒和第 8 秒附近的间隙。对白前 20 毫秒，背景声开始减弱，在标出的区间内降低 12 dB，结束后用 120 毫秒恢复。"
+        >
+          Switch between original and ducked M&amp;E to hear the gaps near 4 and 8 seconds. The background
+          starts fading 20 ms before each line, stays 12 dB lower in the shaded window and returns over
+          120 ms.
+        </p>
+        <p
+          data-zh="这里用 RevCut 0.3.0 和 FFmpeg 把课程中的合成语音与原创按键声、雨声混合。命令行会校验底轨是否与交付记录一致。演示在换底轨后额外要求重听全部混音，原配音审批仍保留。"
+        >
+          RevCut 0.3.0 and FFmpeg mixed synthetic course voices with original key taps and rain. The CLI
+          checks the bed against the delivery receipt. This demo also requires a fresh listen to every mix
+          after a bed change. The original voice approvals stay intact.
+        </p>
+        <div class="links">
+          <a class="home" href="./" data-zh="打开完整审阅台">Open the review desk</a>
+          <a
+            href="https://github.com/xixihhhh/revcut/blob/main/scripts/dub-review-audio.mjs"
+            data-zh="音频制作脚本"
+            >Audio generation script</a
+          >
+          <a
+            href="https://github.com/xixihhhh/revcut/tree/main/examples/course#provenance"
+            data-zh="合成语音来源"
+            >Voice credits</a
+          >
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

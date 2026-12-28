@@ -238,6 +238,18 @@ nav a:hover {
 .links {
   gap: 10px;
 }
+.dub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dub-link:hover { text-decoration: underline; }
+.dub-link span:first-child { font-size: 12px; }
 #notice {
   padding: 12px 16px;
   background: #48262a;
@@ -816,6 +828,21 @@ input[type='checkbox'] {
   justify-content: space-between;
   margin-bottom: 10px;
 }
+#faq {
+  margin: 0 0 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
+}
+#faq > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px 36px;
+  margin-top: 18px;
+}
+#faq h3 { margin: 0 0 6px; font-size: 15px; }
+#faq p { line-height: 1.65; color: var(--label); font-size: 14px; }
+html[lang="en"] #faq.localized > [lang="zh-CN"],
+html[lang="zh-CN"] #faq.localized > [lang="en"] { display: none; }
 #guide {
   border-top: 1px solid var(--edge);
   margin: 42px 0 32px;

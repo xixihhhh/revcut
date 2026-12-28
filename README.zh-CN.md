@@ -2,9 +2,15 @@
 
 **多语视频改版的三方合并工具。** 对照旧母片、新剪辑和已经审过的译文与配音，逐句判断哪些能跟着镜头移动，哪些需要重录，哪些必须由人裁决。
 
+**[零安装体验 15 秒多语配音审听](https://xixihhhh.github.io/revcut/dub-review-demo.html?lang=zh)** · 对比英、日、中三语对白下的 M&E 闪避。试着撤销一条审批、替换底轨，再强行导出未确认句。
+
 [在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.3.0](https://github.com/xixihhhh/revcut/releases/tag/v0.3.0) · [协议](src/spec/README.md)
 
 [![RevCut 实际录屏，试听、复核并导出改版计划](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/?lang=zh)
+
+演示把课程合成语音原速排进 10 个镜头，按时间和语种排列 27 条记录。第 4 条是第二句英文，撤审后剩 14 条可用、13 条待审。播放器使用独立签回的参考混音，试听不会批准任何试改。页面复用 RevCut 合并和确认逻辑，按键声换为雨声后额外要求重听全部 27 条混音。命令行校验会检查底轨是否符合交付记录和可选原件，原配音审批仍然保留。
+
+要重制试听音频，请先安装支持 libopus 的 FFmpeg 和 ffprobe，再依次运行 `npm ci`、`npm run demo:audio`、`npm run build:web`。[制作脚本](scripts/dub-review-audio.mjs)从零合成音效，渲染和校验两套混音，从 48 kHz PCM 每 20 毫秒提取波峰。网页播放压缩后的 Ogg Opus 文件，常规构建直接使用仓库里的样例。
 
 ## v0.3 配音混音与多轨回写
 

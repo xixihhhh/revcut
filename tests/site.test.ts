@@ -21,6 +21,21 @@ describe('static distribution', () => {
       'SoftwareApplication',
       'SoftwareSourceCode',
     ]);
+    const body = html
+      .split('<body>')[1]!
+      .split('</body>')[0]!
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+    const text = body.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+    expect(text.replace(/\s/g, '').length).toBeGreaterThanOrEqual(900);
+    const faq = Array.from(
+      html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+      (m) => JSON.parse(m[1]!),
+    ).find((item) => item['@type'] === 'FAQPage');
+    expect(faq.mainEntity).toHaveLength(8);
+    for (const q of faq.mainEntity) {
+      expect(text).toContain(q.name);
+      expect(text).toContain(q.acceptedAnswer.text);
+    }
     expect(readFileSync('docs/404.html', 'utf8')).toContain('noindex');
   });
   it('deletes only stale RevCut caches even on a shared GitHub Pages origin', async () => {

@@ -2,6 +2,8 @@
 
 **Three-way merge for multilingual video revisions.** Compare the old master, the revised cut and your approved translation and dubbing tracks. Find what can move, what needs a new recording and what only a human can decide.
 
+**[Try the 15-second dub review](https://xixihhhh.github.io/revcut/dub-review-demo.html)** · Hear English, Japanese and Chinese over a ducked M&E bed. Revoke one approval, replace the background and try exporting unfinished work. No install needed.
+
 [Try the offline review desk](https://xixihhhh.github.io/revcut/) · [Download the course](https://xixihhhh.github.io/revcut/course.zip) · [中文](README.zh-CN.md) · [Release](https://github.com/xixihhhh/revcut/releases/tag/v0.3.0) · [Project format](src/spec/README.md)
 
 [![CI](https://github.com/xixihhhh/revcut/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/revcut/actions/workflows/ci.yml)
@@ -51,6 +53,14 @@ The sample has **15 automatically reusable takes out of 27**. Twelve need review
 | Repeated lines have no stable identity | `AMBIGUOUS_CONFLICT` | Both alternatives and their edit history |
 | A cue appears or disappears | `ADD_REQUIRED` / `ORPHAN_ARCHIVED` | Deleted work remains in the plan |
 | A human protects a decision | `lockedByHuman` | The original cannot be replaced by a proposal or rerun |
+
+### How the listening demo works
+
+The [15-second exercise](https://xixihhhh.github.io/revcut/dub-review-demo.html) fits the original synthetic takes across ten shots without speeding them up. The 27 rows are ordered by time and language. Row #04 is the second English line. Its revocation leaves 14 reusable and 13 on hold. The player uses a separate signed reference, so listening never approves a trial change.
+
+The browser runs RevCut’s merge and confirmation checks. Changing from key taps to rain invalidates the old mix. This exercise also requires all 27 mixes to be heard again. In the CLI, verification checks the delivered bed against its receipt and optional source without changing voice approvals.
+
+To reproduce the samples, run `npm ci` and `npm run demo:audio` with FFmpeg, libopus and ffprobe, then `npm run build:web`. The [authoring script](scripts/dub-review-audio.mjs) synthesizes the effects from scratch, renders and verifies both beds, and measures 20 ms waveform peaks from the 48 kHz PCM. The browser plays compressed Ogg Opus copies. Ordinary web builds use the checked-in samples.
 
 ## Command line
 

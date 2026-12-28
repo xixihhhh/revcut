@@ -5,6 +5,7 @@
 Compare two master timelines and approved per-language assets. Stable IDs or unique unchanged source ranges support automatic remapping. Edited text and roles invalidate text and voice approvals. Human locks and timing conflicts block unsafe reuse. RevCut does not infer a timeline from a flattened video.
 
 - [Live offline review](https://xixihhhh.github.io/revcut/)
+- [15-second multilingual dub review](https://xixihhhh.github.io/revcut/dub-review-demo.html) — Compare original and ducked M&E, revoke an approval and test an incomplete export. The demo requires a fresh listen on a changed bed.
 - [Course example](https://xixihhhh.github.io/revcut/course.zip)
 - [Project schema](https://xixihhhh.github.io/revcut/project.schema.json)
 - [CLI and installation](https://github.com/xixihhhh/revcut)

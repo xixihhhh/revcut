@@ -28,10 +28,11 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(request, { ignoreSearch: true });
-      if (hit) return hit;
+      if (hit && request.mode !== 'navigate') return hit;
       try {
-        return await fetch(request);
+        return await fetch(request.mode === 'navigate' ? new Request(request, { cache: 'reload' }) : request);
       } catch {
+        if (hit) return hit;
         if (request.mode === 'navigate') {
           const shell = await cache.match('./index.html');
           if (shell) return shell;

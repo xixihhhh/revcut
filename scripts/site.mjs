@@ -18,6 +18,8 @@ mkdirSync(docs);
 for (const asset of [
   'assets',
   'index.html',
+  'dub-review-demo.html',
+  'dub-review.css',
   'style.css',
   'manifest.webmanifest',
   '404.html',
@@ -48,6 +50,17 @@ await build({
   platform: 'browser',
   format: 'esm',
   outfile: docs + '/app.js',
+  minify: true,
+  legalComments: 'inline',
+});
+// A classic bundle with embedded course data also runs directly from disk.
+await build({
+  entryPoints: ['web/dub-review.ts'],
+  bundle: true,
+  target: 'es2022',
+  platform: 'browser',
+  format: 'iife',
+  outfile: docs + '/dub-review.js',
   minify: true,
   legalComments: 'inline',
 });

@@ -12,6 +12,7 @@ const types = {
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
   '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
   '.txt': 'text/plain',
   '.zip': 'application/zip',
   '.mp4': 'video/mp4',

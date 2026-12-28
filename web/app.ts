@@ -142,6 +142,8 @@ function language() {
   all('[data-en]').forEach((node) => (node.textContent = chinese ? node.dataset.zh! : node.dataset.en!));
   $('#locale').textContent = chinese ? 'EN' : '中文';
   $('#locale').lang = chinese ? 'en' : 'zh-CN';
+  $<HTMLAnchorElement>('.dub-link').href = './dub-review-demo.html?lang=' + t('en', 'zh');
+  $('#faq').classList.add('localized');
   $('#listen').ariaLabel = t('Listening language', '试听语言');
   $('#rewind').ariaLabel = t('Return to start', '回到开头');
   $('#review').ariaLabel = t('Review queue', '待复核');

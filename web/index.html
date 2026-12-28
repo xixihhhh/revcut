@@ -52,6 +52,91 @@
         ]
       }
     </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Which recordings can move to a new edit?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "RevCut compares the old master, the revised cut and the localized tracks. Automatic reuse needs a stable dialogue ID or a unique source match, unchanged wording and speaker, approved text, voice and timing, and enough room for the recording. A line crossing a shot boundary stays together."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Why do 12 of the 27 course takes need another listen?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Two similar thank-yous need pairing, a shortened scene no longer fits the old take and a discount changed from 10% to 20%. Those four lines affect English, Japanese and Chinese. The other 15 takes can move automatically. Your own project will have different counts."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "What happens when I replace the M&E track?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Music and effects sit under the dialogue. RevCut lowers them by 12 dB during each approved window. A changed background fails verification against the earlier mix. The listening demo requires all 27 mixes to be reviewed again while preserving the original voice approvals."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Can I finish the review offline?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open the site online once and let the browser save it. While the cache remains, you can listen and review offline. An unresolved line blocks confirmation. After review, save your plan and subtitles. Use the local CLI and FFmpeg to render and verify WAV tracks."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "改版后哪些配音能沿用？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "RevCut 对比旧母片、新剪辑和多语轨道。台词有稳定标识或唯一匹配的素材区间，文案和说话人未变，译文、录音和时间均已审批，且新时段放得下整段录音，才会自动复用。跨越镜头的对白仍按一句处理。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "课程里的 27 条配音为什么有 12 条待审？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "两句相似的致谢需要核对对应关系，一处镜头缩短后放不下原录音，另有一处折扣从九折变成八折。四句对白影响英、日、中三语，共 12 条待审，其余 15 条可以沿用。这组数字只对应示例工程。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "替换 M&E 底轨会怎样？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "M&E 指对白之外的音乐与音效。RevCut 在每个已确认的对白时段把底轨降低 12 dB。替换底轨后，原混音无法通过一致性校验。试听演示会要求重新审听全部 27 条混音，原配音审批仍保留。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "可以离线完成审阅吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "首次联网打开网页，等浏览器缓存完成。保留站点数据后就能离线试听和审阅。未确认的句子会阻止签回。审完后保存确认计划和字幕，再用本机命令行与 FFmpeg 渲染并逐样校验 WAV 音轨。"
+            }
+          }
+        ]
+      }
+    </script>
+    <noscript>
+      <style>
+        #locale, #offline, .actions, #desk, #review { display: none; }
+      </style>
+    </noscript>
   </head>
   <body>
     <div id="webview" hidden>
@@ -93,6 +178,10 @@
           >
             Checkout course · Three languages · Two master cuts
           </p>
+          <a class="dub-link" href="./dub-review-demo.html">
+            <span aria-hidden="true">▶</span>
+            <span data-en="Hear M&amp;E ducking in 15 seconds" data-zh="15 秒试听多语配音与 M&amp;E 闪避">Hear M&amp;E ducking in 15 seconds</span>
+          </a>
         </div>
         <div class="actions">
           <button id="open">
@@ -207,6 +296,45 @@
             data-zh="下载 v0.3.0"
             >Release v0.3.0</a
           >
+        </div>
+      </section>
+      <section id="faq">
+        <h2 data-en="Review questions" data-zh="常见问题">Review questions</h2>
+        <div lang="en">
+          <section>
+            <h3>Which recordings can move to a new edit?</h3>
+            <p>RevCut compares the old master, the revised cut and the localized tracks. Automatic reuse needs a stable dialogue ID or a unique source match, unchanged wording and speaker, approved text, voice and timing, and enough room for the recording. A line crossing a shot boundary stays together.</p>
+          </section>
+          <section>
+            <h3>Why do 12 of the 27 course takes need another listen?</h3>
+            <p>Two similar thank-yous need pairing, a shortened scene no longer fits the old take and a discount changed from 10% to 20%. Those four lines affect English, Japanese and Chinese. The other 15 takes can move automatically. Your own project will have different counts.</p>
+          </section>
+          <section>
+            <h3>What happens when I replace the M&amp;E track?</h3>
+            <p>Music and effects sit under the dialogue. RevCut lowers them by 12 dB during each approved window. A changed background fails verification against the earlier mix. The listening demo requires all 27 mixes to be reviewed again while preserving the original voice approvals.</p>
+          </section>
+          <section>
+            <h3>Can I finish the review offline?</h3>
+            <p>Open the site online once and let the browser save it. While the cache remains, you can listen and review offline. An unresolved line blocks confirmation. After review, save your plan and subtitles. Use the local CLI and FFmpeg to render and verify WAV tracks.</p>
+          </section>
+        </div>
+        <div lang="zh-CN">
+          <section>
+            <h3>改版后哪些配音能沿用？</h3>
+            <p>RevCut 对比旧母片、新剪辑和多语轨道。台词有稳定标识或唯一匹配的素材区间，文案和说话人未变，译文、录音和时间均已审批，且新时段放得下整段录音，才会自动复用。跨越镜头的对白仍按一句处理。</p>
+          </section>
+          <section>
+            <h3>课程里的 27 条配音为什么有 12 条待审？</h3>
+            <p>两句相似的致谢需要核对对应关系，一处镜头缩短后放不下原录音，另有一处折扣从九折变成八折。四句对白影响英、日、中三语，共 12 条待审，其余 15 条可以沿用。这组数字只对应示例工程。</p>
+          </section>
+          <section>
+            <h3>替换 M&amp;E 底轨会怎样？</h3>
+            <p>M&amp;E 指对白之外的音乐与音效。RevCut 在每个已确认的对白时段把底轨降低 12 dB。替换底轨后，原混音无法通过一致性校验。试听演示会要求重新审听全部 27 条混音，原配音审批仍保留。</p>
+          </section>
+          <section>
+            <h3>可以离线完成审阅吗？</h3>
+            <p>首次联网打开网页，等浏览器缓存完成。保留站点数据后就能离线试听和审阅。未确认的句子会阻止签回。审完后保存确认计划和字幕，再用本机命令行与 FFmpeg 渲染并逐样校验 WAV 音轨。</p>
+          </section>
         </div>
       </section>
     </main>
