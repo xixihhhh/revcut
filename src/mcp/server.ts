@@ -1,10 +1,16 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import {
+  extractSlotsFromPlan,
+  planIsochronousDub,
+  type DubFitOptions,
+  type DubFitSlotInput,
+} from '../core/dub-fit.js';
 import type { Plan } from '../spec/types.js';
 
 export async function serve(plan: Plan) {
-  const server = new McpServer({ name: 'revcut', version: '0.3.0' });
+  const server = new McpServer({ name: 'revcut', version: '0.4.0' });
   const annotations = {
     readOnlyHint: true,
     destructiveHint: false,
@@ -73,6 +79,57 @@ export async function serve(plan: Plan) {
         approved: false,
         requires: ['translation-review', 'new-recording', 'voice-review', 'timing-review'],
       });
+    },
+  );
+  server.registerTool(
+    'plan_isochronous_dub',
+    {
+      description:
+        'Analyze localized dub durations against source speech slots and guard gaps, classifying each cue as green (<=1.05x), amber (1.05x-1.25x pitch-preserving atempo) or red (>1.25x or collision: needs_script_trim with copy-trim guidance). Read-only.',
+      annotations,
+      inputSchema: z.strictObject({
+        lang: z.string().min(2).optional(),
+        guardGapMs: z.number().min(0).max(2000).optional(),
+        greenMaxRatio: z.number().min(1).max(1.2).optional(),
+        amberMaxRatio: z.number().min(1.05).max(1.5).optional(),
+        targetLufs: z.number().min(-36).max(-6).optional(),
+        slots: z
+          .array(
+            z.strictObject({
+              key: z.string().min(1),
+              lang: z.string().min(2),
+              startUs: z.number().int().min(0),
+              endUs: z.number().int().min(1),
+              nextStartUs: z.number().int().min(0).optional(),
+              dubDurationUs: z.number().int().min(1).optional(),
+              text: z.string().max(2000).optional(),
+              sourceText: z.string().max(2000).optional(),
+            }),
+          )
+          .min(1)
+          .max(500)
+          .optional(),
+      }),
+    },
+    async (input) => {
+      const fitOptions: DubFitOptions = {};
+      if (input.guardGapMs !== undefined) fitOptions.guardGapUs = Math.round(input.guardGapMs * 1000);
+      if (input.greenMaxRatio !== undefined) fitOptions.greenMaxRatio = input.greenMaxRatio;
+      if (input.amberMaxRatio !== undefined) fitOptions.amberMaxRatio = input.amberMaxRatio;
+      if (input.targetLufs !== undefined) fitOptions.targetLufs = input.targetLufs;
+      const slots: DubFitSlotInput[] = input.slots
+        ? input.slots.map((s) => ({
+            key: s.key,
+            lang: s.lang,
+            startUs: s.startUs,
+            endUs: s.endUs,
+            ...(s.nextStartUs !== undefined ? { nextStartUs: s.nextStartUs } : {}),
+            ...(s.dubDurationUs !== undefined ? { dubDurationUs: s.dubDurationUs } : {}),
+            ...(s.text !== undefined ? { text: s.text } : {}),
+            ...(s.sourceText !== undefined ? { sourceText: s.sourceText } : {}),
+          }))
+        : extractSlotsFromPlan(plan, input.lang);
+      return result(planIsochronousDub(slots, fitOptions));
     },
   );
   await server.connect(new StdioServerTransport());

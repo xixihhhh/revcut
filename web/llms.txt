@@ -5,13 +5,14 @@
 Compare two master timelines and approved per-language assets. Stable IDs or unique unchanged source ranges support automatic remapping. Edited text and roles invalidate text and voice approvals. Human locks and timing conflicts block unsafe reuse. RevCut does not infer a timeline from a flattened video.
 
 - [Live offline review](https://xixihhhh.github.io/revcut/)
-- [15-second multilingual dub review](https://xixihhhh.github.io/revcut/dub-review-demo.html) — Compare original and ducked M&E, revoke an approval and test an incomplete export. The demo requires a fresh listen on a changed bed.
+- [15-second multilingual dub review & Isochronous Dub Fit](https://xixihhhh.github.io/revcut/dub-review-demo.html) — Compare original and ducked M&E, revoke an approval, test an incomplete export, and audition zh→en/ja/es Isochronous Dub Fit with pitch-preserving atempo and -16 LUFS loudness normalization.
+- [Release v0.4.0 notes](https://xixihhhh.github.io/revcut/releases/v0.4.0.md)
 - [Course example](https://xixihhhh.github.io/revcut/course.zip)
 - [Project schema](https://xixihhhh.github.io/revcut/project.schema.json)
 - [CLI and installation](https://github.com/xixihhhh/revcut)
 - [Agent skill](https://github.com/xixihhhh/revcut/blob/main/skills/revcut/SKILL.md)
 - [Supply chain and disclosure](https://github.com/xixihhhh/revcut/blob/main/SECURITY.md)
 
-RevCut 0.3 supports apply --me-track for a 48 kHz ducked mix, verify with optional original bed, export-nle --to fcpxml|otio|manifest for checked multilingual delivery, and synthesize --tts-adapter for unapproved replacement previews. Use only trusted local adapters. They cannot confirm a review.
+RevCut 0.4 adds Isochronous Dub Fit (`revcut fit` and read-only MCP tool `plan_isochronous_dub`) to classify localized dub slots as green (`<=1.05x`), amber (`1.05x-1.25x` pitch-preserving FFmpeg `atempo` bounded to `0.85x-1.25x` plus `-16 LUFS` loudness normalization and exact silence padding) or red (`>1.25x` or severe collision, marked `needs_script_trim` with trim advice and never chipmunk-accelerated). It also supports `apply --me-track` for a 48 kHz ducked mix, `verify` with optional original bed, `export-nle --to fcpxml|otio|manifest` for checked multilingual delivery, and `synthesize --tts-adapter` for unapproved replacement previews. Use only trusted local adapters. They cannot confirm a review.
 
 Import CutBridge shot-manifest 1.0 or cutbridge.dialogues.v1 directly. The installed CutBridge CLI converts CapCut/Jianying, FCPXML bundles and OTIO. Use --subtitles-only for a text review without WAVs. A human selects candidate lines and recordings, edits translations and locks the plan in the local desk. Unresolved decisions block delivery. Outputs include a review plan, Markdown diff, WAV stems, SRT and an interoperability manifest. Node.js 22.14+, FFmpeg and ffprobe are required to rebuild and verify local media. MIT.

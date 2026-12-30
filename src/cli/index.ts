@@ -8,27 +8,35 @@ import {
   generateCandidates,
   confirmPlan,
   createPlan,
+  executeDubFit,
   exportManifest,
   exportNle,
+  extractProjectSlots,
   importProject,
   parseProject,
+  planIsochronousDub,
   serializeSrt,
   subtitles,
   report,
   validatePlan,
   verify,
+  type DubFitOptions,
+  type DubFitSlotInput,
 } from '../index.js';
 import type { Plan, Project } from '../spec/types.js';
 import { checkMasters, checkedAudio, checkedSelection } from '../core/wav.js';
 
 const course = fileURLToPath(new URL('../../examples/course/', import.meta.url));
-const help = `RevCut 0.3.0 · three-way merge for multilingual video revisions
+const help = `RevCut 0.4.0 · three-way merge for multilingual video revisions
 
   revcut demo [--out revcut-demo] [--confirm NAME]
   revcut import --base OLD --revised NEW --track en=en.srt [--wav-dir . | --subtitles-only] [--cutbridge PATH] [--approved] [--project project.json]
   revcut plan [--project project.json] [--out plan.json] [--report diff.md]
               [--tts-adapter file.mjs --candidates DIRECTORY --translations text.json]
               [--plan DRAFT --decisions decisions.json --confirm NAME]
+  revcut fit [--project project.json [--plan plan.json] | --slots slots.json] [--lang en]
+             [--apply --out dub-fit [--me-track me.wav]] [--report fit-report.json]
+             [--guard-ms 120] [--target-lufs -16]
   revcut synthesize --plan draft.json --tts-adapter file.mjs [--translations text.json] [--out candidates]
   revcut apply --plan confirmed.json [--project project.json] [--out delivery] [--me-track me.wav]
   revcut verify --plan confirmed.json [--project project.json] [--out delivery] [--me-track me.wav]
@@ -42,7 +50,8 @@ Import accepts shot-manifest v1.0, dialogues.v1 or SRT. For CapCut, FCPXML and O
 Use --subtitles-only for text review without WAV files. This cannot approve dubbing. Repeat --track for more languages.
 Put individual PCM WAV files under WAV-DIR/LANG/KEY.wav. Only attest --approved
 for previously reviewed source assets. Plan never confirms without --confirm NAME.
-Use a fresh output path. Apply and verify need FFmpeg and ffprobe in PATH.
+Fit classifies each dub slot as green (<=1.05x), amber (1.05x-1.25x pitch-preserving atempo) or red (>1.25x or collision: needs_script_trim).
+Use a fresh output path. Apply, verify and fit --apply need FFmpeg and ffprobe in PATH.
 MCP is read-only and serves the bundled example unless --project is supplied.`;
 const json = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
@@ -92,12 +101,16 @@ export async function main(args: string[]) {
       'text-only': { type: 'boolean' },
       cutbridge: { type: 'string' },
       approved: { type: 'boolean' },
+      slots: { type: 'string' },
+      apply: { type: 'boolean' },
+      'guard-ms': { type: 'string' },
+      'target-lufs': { type: 'string' },
     },
     allowPositionals: true,
     strict: true,
   });
   const [command] = positionals;
-  if (options.version) return console.log('0.3.0');
+  if (options.version) return console.log('0.4.0');
   if (options.help || !command || command === 'help') return console.log(help);
   const allowed: Record<string, string[]> = {
     demo: ['out', 'confirm'],
@@ -123,6 +136,18 @@ export async function main(args: string[]) {
       'tts-adapter',
       'candidates',
       'translations',
+    ],
+    fit: [
+      'project',
+      'plan',
+      'slots',
+      'lang',
+      'out',
+      'report',
+      'apply',
+      'me-track',
+      'guard-ms',
+      'target-lufs',
     ],
     synthesize: ['project', 'plan', 'out', 'tts-adapter', 'translations'],
     apply: ['project', 'out', 'plan', 'me-track'],
@@ -182,6 +207,74 @@ export async function main(args: string[]) {
     );
     write(projectPath, json(project));
     return console.log(projectPath);
+  }
+  if (command === 'fit') {
+    if (options.slots && (options.project || options.plan))
+      throw new Error('Choose either --slots or --project/--plan for fit.');
+    if (options['me-track'] && !options.apply)
+      throw new Error('Pass --apply when combining --me-track with revcut fit.');
+    if (options.out && !options.apply)
+      throw new Error('Pass --apply to render WAV outputs into --out, or use --report for JSON only.');
+    const fitOptions: DubFitOptions = {};
+    if (options['guard-ms'] !== undefined) {
+      const guardMs = Number(options['guard-ms']);
+      if (!Number.isFinite(guardMs) || guardMs < 0)
+        throw new Error('Expected a non-negative number for --guard-ms.');
+      fitOptions.guardGapUs = Math.round(guardMs * 1000);
+    }
+    if (options['target-lufs'] !== undefined) {
+      const targetLufs = Number(options['target-lufs']);
+      if (!Number.isFinite(targetLufs)) throw new Error('Expected a finite number for --target-lufs.');
+      fitOptions.targetLufs = targetLufs;
+    }
+
+    let fitRoot: string;
+    let fitSlots: DubFitSlotInput[];
+    let timelineDurationUs: number | undefined;
+    if (options.slots) {
+      const slotsPath = resolve(options.slots);
+      fitRoot = dirname(slotsPath);
+      const raw = read(slotsPath) as
+        | DubFitSlotInput[]
+        | { slots?: DubFitSlotInput[]; timelineDurationUs?: number };
+      const list = Array.isArray(raw) ? raw : raw?.slots;
+      if (!Array.isArray(list) || !list.length)
+        throw new Error('Expected a non-empty slots array in --slots.');
+      fitSlots = options.lang ? list.filter((s) => s.lang === options.lang) : list;
+      if (options.lang && !fitSlots.length) throw new Error('Unknown language: ' + options.lang);
+      if (!Array.isArray(raw) && typeof raw?.timelineDurationUs === 'number')
+        timelineDurationUs = raw.timelineDurationUs;
+    } else {
+      const fitProjectPath = resolve(
+        options.project ?? (options.plan ? join(dirname(options.plan), 'project.json') : 'project.json'),
+      );
+      fitRoot = dirname(fitProjectPath);
+      const project = parseProject(read(fitProjectPath));
+      const plan = options.plan ? (read(options.plan) as Plan) : await createPlan(project);
+      fitSlots = extractProjectSlots(project, plan, {
+        root: fitRoot,
+        ...(options.lang ? { lang: options.lang } : {}),
+      });
+      timelineDurationUs = project.revisedMaster.durationUs;
+    }
+
+    if (options.apply) {
+      const meTrack = options['me-track'];
+      if (meTrack !== undefined && !meTrack.trim()) throw new Error('Choose an M&E file.');
+      const result = executeDubFit(fitSlots, {
+        root: fitRoot,
+        outDir: options.out ?? 'dub-fit',
+        ...(timelineDurationUs !== undefined ? { timelineDurationUs } : {}),
+        ...(meTrack ? { meTrack } : {}),
+        fitOptions,
+      });
+      if (options.report) write(options.report, json(result));
+      return console.log(json(result).trimEnd());
+    }
+
+    const fitPlan = planIsochronousDub(fitSlots, fitOptions);
+    if (options.report) write(options.report, json(fitPlan));
+    return console.log(json(fitPlan).trimEnd());
   }
   if (!options.plan && command !== 'plan' && command !== 'mcp')
     throw new Error('Pass --plan with a confirmed review');

@@ -68,8 +68,8 @@ jobs:
         run: |
           npm pack --silent
           cd "$RUNNER_TEMP"
-          npm install --prefix revcut-install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/revcut-0.3.0.tgz"
+          npm install --prefix revcut-install --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE/revcut-0.4.0.tgz"
           export PATH="$RUNNER_TEMP/revcut-install/node_modules/.bin:$PATH"
-          test "$(revcut --version)" = 0.3.0
+          test "$(revcut --version)" = 0.4.0
           revcut demo --confirm "CI fixture"
           revcut verify --project revcut-demo/project.json --plan revcut-demo/confirmed.json --out revcut-demo/delivery

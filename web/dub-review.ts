@@ -1,4 +1,6 @@
 import audio from './dub-audio.json' with { type: 'json' };
+import fitData from './dub-fit-demo.json' with { type: 'json' };
+import { planIsochronousDub, type DubFitItem, type DubFitSlotInput } from '../src/core/dub-fit-core.js';
 import { review, tryExport, voices, type Bed, type Voice } from './dub-trial.js';
 import { icon } from './icons.js';
 
@@ -24,6 +26,311 @@ let stopAt: number | undefined;
 let animation = 0;
 let previousLine = -2;
 const ledger: HTMLButtonElement[] = [];
+
+type FitLang = keyof typeof fitData.languages;
+const fitPlayer = el<HTMLAudioElement>('fit-player');
+const fitSeek = el<HTMLInputElement>('fit-seek');
+const fitDuration = fitData.timelineDurationUs / 1e6;
+let fitLang: FitLang = 'en';
+let fitApplied = false;
+let fitStopAt: number | undefined;
+let fitAnimation = 0;
+
+function fitPlanFor(lang: FitLang) {
+  const entry = fitData.languages[lang];
+  return planIsochronousDub(entry.slots as DubFitSlotInput[], {
+    guardGapUs: fitData.guardGapUs,
+    targetLufs: fitData.targetLufs,
+  });
+}
+
+function fitPercent(us: number) {
+  return ((Math.max(0, Math.min(fitData.timelineDurationUs, us)) / fitData.timelineDurationUs) * 100).toFixed(4) + '%';
+}
+
+function fitWidthPercent(startUs: number, durationUs: number) {
+  const clampedEnd = Math.min(fitData.timelineDurationUs, startUs + durationUs);
+  return ((Math.max(0, clampedEnd - startUs) / fitData.timelineDurationUs) * 100).toFixed(4) + '%';
+}
+
+function drawFitWave() {
+  const langData = fitData.languages[fitLang];
+  const peaks = fitApplied ? langData.fittedPeaks : langData.rawPeaks;
+  const max = Math.max(1, ...peaks);
+  const svg = document.getElementById('fit-wave')!;
+  const shade = fitData.sourceSlots
+    .map(
+      ({ startUs, endUs }) =>
+        `<rect x="${(startUs / 20000).toFixed(2)}" width="${((endUs - startUs) / 20000).toFixed(2)}" height="80" />`,
+    )
+    .join('');
+  const bars = peaks.map((peak, i) => {
+    const height = Math.max(0.4, (peak * 36) / max);
+    return `M${i + 0.5} ${(40 - height).toFixed(1)}v${(2 * height).toFixed(1)}`;
+  });
+  svg.innerHTML = shade + '<path d="' + bars.join('') + '"/>';
+}
+
+function formatTrimAdvice(item: DubFitItem) {
+  const advice = item.trimAdvice;
+  if (!advice) return '';
+  if (advice.unit === 'chars') {
+    return t(
+      `Trim ~${advice.suggestedTrimChars} chars (${advice.dubSeconds.toFixed(2)}s → ≤${advice.targetSeconds.toFixed(2)}s)`,
+      `建议删减约 ${advice.suggestedTrimChars} 字（${advice.dubSeconds.toFixed(2)}s → ≤${advice.targetSeconds.toFixed(2)}s）`,
+    );
+  }
+  return t(
+    `Trim ~${advice.suggestedTrimWords ?? advice.suggestedTrimCount} words (${advice.dubSeconds.toFixed(2)}s → ≤${advice.targetSeconds.toFixed(2)}s)`,
+    `建议删减约 ${advice.suggestedTrimWords ?? advice.suggestedTrimCount} 词 / ${advice.suggestedTrimChars} 字符（${advice.dubSeconds.toFixed(2)}s → ≤${advice.targetSeconds.toFixed(2)}s）`,
+  );
+}
+
+function renderFitPanel() {
+  const langData = fitData.languages[fitLang];
+  const plan = fitPlanFor(fitLang);
+  const collisions = fitApplied ? plan.summary.collisionsAfter : plan.summary.collisionsBefore;
+
+  document.querySelectorAll<HTMLButtonElement>('[data-fit-lang]').forEach((control) => {
+    control.setAttribute('aria-pressed', String(control.dataset.fitLang === fitLang));
+  });
+
+  el('fit-count-green').textContent = String(plan.summary.green);
+  el('fit-count-amber').textContent = String(plan.summary.amber);
+  el('fit-count-red').textContent = String(plan.summary.red);
+  el('fit-collisions').textContent = String(collisions);
+  el('fit-collision-box').classList.toggle('clear', collisions === 0);
+
+  button('fit-apply').disabled = fitApplied;
+  button('fit-reset').disabled = !fitApplied;
+
+  const badge = el('fit-mode-badge');
+  badge.classList.toggle('fitted', fitApplied);
+  badge.textContent = fitApplied
+    ? t('Fitted · −16 LUFS', '已拟合 · −16 LUFS')
+    : t('Raw dub · unaligned', '原始配音 · 存在撞轨');
+
+  el('fit-dub-track-label').textContent =
+    langData.label +
+    ' · ' +
+    (fitApplied ? t('Pitch-preserving atempo fit', '无变调拟合后') : t('Original unaligned takes', '未拟合原始配音'));
+  el('fit-slot-meta').textContent = t('4 slots · 10.0s', '4 个槽位 · 10.0s');
+
+  // Render Track 1: source speech slots + 120 ms guard gaps
+  const sourceLane = el('fit-source-lane');
+  sourceLane.replaceChildren();
+  for (const slot of fitData.sourceSlots) {
+    const box = document.createElement('div');
+    box.className = 'fit-slot-box';
+    box.style.left = fitPercent(slot.startUs);
+    box.style.width = fitWidthPercent(slot.startUs, slot.endUs - slot.startUs);
+    box.innerHTML = `<span class="slot-tag">#0${slot.key}</span><span class="slot-dur">${((slot.endUs - slot.startUs) / 1e6).toFixed(2)}s</span>`;
+    sourceLane.append(box);
+    if (slot.key !== '4') {
+      const guard = document.createElement('div');
+      guard.className = 'fit-guard-box';
+      guard.style.left = fitPercent(slot.endUs);
+      guard.style.width = fitWidthPercent(slot.endUs, fitData.guardGapUs);
+      guard.title = t('120 ms guard gap', '120 ms 缓冲间距');
+      sourceLane.append(guard);
+    }
+  }
+
+  // Render Track 2: reuse existing clip elements for the same language so width animates smoothly
+  const dubLane = el('fit-dub-lane');
+  const rebuildDub = dubLane.dataset.lang !== fitLang || dubLane.children.length !== plan.items.length;
+  if (rebuildDub) {
+    dubLane.replaceChildren();
+    dubLane.dataset.lang = fitLang;
+  }
+  plan.items.forEach((item, index) => {
+    const activeDurationUs =
+      fitApplied && item.status !== 'red' ? item.fittedDurationUs : item.dubDurationUs;
+    let clip = dubLane.children[index] as HTMLButtonElement | undefined;
+    if (!clip) {
+      clip = document.createElement('button');
+      clip.type = 'button';
+      clip.innerHTML = '<span class="clip-label"></span><span class="fit-overflow" hidden></span>';
+      dubLane.append(clip);
+    }
+    clip.className = `fit-clip ${item.status}`;
+    clip.dataset.fitCue = item.key;
+    clip.style.left = fitPercent(item.startUs);
+    clip.style.width = fitWidthPercent(item.startUs, activeDurationUs);
+
+    const loud = langData.loudness[index];
+    const labelText =
+      item.status === 'red'
+        ? t(`#0${item.key} ${item.ratio.toFixed(2)}× · Trim`, `#0${item.key} ${item.ratio.toFixed(2)}× · 需删减`)
+        : fitApplied && item.status === 'amber'
+          ? `#0${item.key} ${(loud?.appliedTempo ?? item.ratio).toFixed(2)}×`
+          : `#0${item.key} ${item.ratio.toFixed(2)}×`;
+    clip.querySelector('.clip-label')!.textContent = labelText;
+
+    // Show red-striped collision zone when raw audio exceeds the source slot boundary
+    const shownOverrunUs = Math.max(0, activeDurationUs - item.slotDurationUs);
+    const over = clip.querySelector<HTMLElement>('.fit-overflow')!;
+    if (shownOverrunUs > 0 && activeDurationUs > 0) {
+      over.hidden = false;
+      over.style.width = ((shownOverrunUs / activeDurationUs) * 100).toFixed(2) + '%';
+    } else {
+      over.hidden = true;
+      over.style.width = '0%';
+    }
+
+    clip.onclick = () => playFitCue(item, activeDurationUs);
+  });
+
+  drawFitWave();
+
+  const statusEl = el('fit-status');
+  statusEl.classList.toggle('resolved', fitApplied);
+  if (fitApplied) {
+    statusEl.textContent = t(
+      `Applied pitch-preserving FFmpeg atempo (0.85×–1.25×) and −16 LUFS loudness normalization to ${plan.summary.amber} amber cues. Collisions dropped from ${plan.summary.collisionsBefore} to 0. Cue #04 (${plan.items[3]!.ratio.toFixed(2)}×) stays unsped with copy-trim guidance.`,
+      `已对 ${plan.summary.amber} 条黄色超长句执行无变调 FFmpeg atempo（0.85×–1.25×）与 −16 LUFS 响度统一，撞轨数从 ${plan.summary.collisionsBefore} 归零为 0；红色第 #04 句（${plan.items[3]!.ratio.toFixed(2)}×）严禁粗暴加速，已给出删减建议。`,
+    );
+  } else {
+    statusEl.textContent = t(
+      `${plan.summary.collisionsBefore} amber cues overrun their speech slots and collide with the next cue. Click “Apply pitch-preserving fit” to clear collisions and compare the −16 LUFS audio.`,
+      `当前有 ${plan.summary.collisionsBefore} 条黄色超长句冲出槽位并撞进下一句开口。点击「一键应用无变调拟合」即可看到撞轨归零并试听 −16 LUFS 对齐音频。`,
+    );
+  }
+
+  // Render cue cards
+  const cards = el('fit-cards');
+  cards.replaceChildren();
+  plan.items.forEach((item, index) => {
+    const loud = langData.loudness[index];
+    const activeDurationUs =
+      fitApplied && item.status !== 'red' ? item.fittedDurationUs : item.dubDurationUs;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `fit-card ${item.status}`;
+    card.dataset.fitCard = item.key;
+
+    const statusBadge =
+      item.status === 'green'
+        ? t(`GREEN · ${item.ratio.toFixed(2)}×`, `绿 · ${item.ratio.toFixed(2)}×`)
+        : item.status === 'amber'
+          ? t(`AMBER · ${item.ratio.toFixed(2)}×`, `黄 · ${item.ratio.toFixed(2)}×`)
+          : t(`RED · ${item.ratio.toFixed(2)}×`, `红 · ${item.ratio.toFixed(2)}×`);
+
+    let detail: string;
+    if (item.status === 'red') {
+      detail =
+        t('needs_script_trim · No chipmunk speedup · ', '需精简台词 · 拒绝花栗鼠加速 · ') +
+        formatTrimAdvice(item);
+    } else if (fitApplied) {
+      const lufsText =
+        loud?.measuredLufs !== null && loud?.measuredLufs !== undefined
+          ? `${loud.measuredLufs.toFixed(1)} LUFS`
+          : '−16.0 LUFS';
+      detail =
+        item.status === 'amber'
+          ? t(
+              `atempo ${(loud?.appliedTempo ?? item.ratio).toFixed(2)}× · 0 ms collision · ${lufsText}`,
+              `无变调 ${(loud?.appliedTempo ?? item.ratio).toFixed(2)}× 拟合 · 0 撞轨 · ${lufsText}`,
+            )
+          : t(
+              `Native 1.00× + silence pad · ${lufsText}`,
+              `原速 1.00× 精准补静音 · ${lufsText}`,
+            );
+    } else if (item.collidesNext) {
+      detail = t(
+        `Overruns slot by ${Math.round(item.overrunMs)} ms · collides next cue by ${Math.round(item.nextOverlapMs)} ms`,
+        `超出槽位 ${Math.round(item.overrunMs)} ms · 撞进下句 ${Math.round(item.nextOverlapMs)} ms`,
+      );
+    } else {
+      detail = t(
+        `Fits cleanly (${(item.dubDurationUs / 1e6).toFixed(2)}s in ${(item.slotDurationUs / 1e6).toFixed(2)}s slot)`,
+        `自然落入槽位（${(item.dubDurationUs / 1e6).toFixed(2)}s / ${(item.slotDurationUs / 1e6).toFixed(2)}s）`,
+      );
+    }
+
+    card.innerHTML =
+      `<div class="fit-card-top">` +
+      `<span class="fit-card-id">#0${item.key} · ${(item.startUs / 1e6).toFixed(2)}s–${(item.endUs / 1e6).toFixed(2)}s</span>` +
+      `<span class="fit-pill ${item.status}">${statusBadge}</span>` +
+      `</div>` +
+      `<div class="fit-card-src" lang="zh-CN"></div>` +
+      `<div class="fit-card-dub" lang="${item.lang}"></div>` +
+      `<div class="fit-card-meta"></div>`;
+    card.querySelector('.fit-card-src')!.textContent = item.sourceText ?? '';
+    card.querySelector('.fit-card-dub')!.textContent = item.text ?? '';
+    card.querySelector('.fit-card-meta')!.textContent = detail;
+    card.onclick = () => playFitCue(item, activeDurationUs);
+    cards.append(card);
+  });
+
+  fitPosition();
+}
+
+function fitPosition() {
+  const time = Math.min(fitDuration, fitPlayer.currentTime || 0);
+  fitSeek.value = String(time);
+  el('fit-cursor').style.left = (time / fitDuration) * 100 + '%';
+  el('fit-time').textContent = stamp(time);
+  const timeUs = time * 1e6;
+  const activeSlot = fitData.sourceSlots.find(
+    ({ startUs, endUs }) => startUs <= timeUs && timeUs < endUs,
+  );
+  document.querySelectorAll<HTMLElement>('.fit-card').forEach((card) => {
+    card.classList.toggle('playing', !fitPlayer.paused && card.dataset.fitCard === activeSlot?.key);
+  });
+}
+
+function fitPlayback() {
+  const paused = fitPlayer.paused;
+  button('fit-play').innerHTML = icon(paused ? 'play' : 'pause');
+  button('fit-play').ariaLabel = paused ? t('Play dub fit audio', '播放槽位拟合音频') : t('Pause', '暂停');
+  cancelAnimationFrame(fitAnimation);
+  function tick() {
+    if (fitStopAt !== undefined && fitPlayer.currentTime >= fitStopAt) {
+      fitPlayer.pause();
+      fitPlayer.currentTime = fitStopAt;
+      fitStopAt = undefined;
+    }
+    fitPosition();
+    if (!fitPlayer.paused) fitAnimation = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+async function playFit() {
+  if (!player.paused) player.pause();
+  try {
+    await fitPlayer.play();
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError'))
+      el('fit-sound-error').hidden = false;
+  }
+}
+
+function loadFitAudio(start = fitPlayer.ended ? 0 : fitPlayer.currentTime, autoplay = !fitPlayer.paused) {
+  const src = `./assets/dub/fit-${fitLang}-${fitApplied ? 'fitted' : 'raw'}.ogg`;
+  el('fit-sound-error').hidden = true;
+  if (fitPlayer.getAttribute('src') !== src) {
+    fitPlayer.src = src;
+    fitPlayer.load();
+  }
+  const applySeek = () => {
+    fitPlayer.currentTime = Math.min(fitDuration, Math.max(0, start));
+    fitPosition();
+    if (autoplay) void playFit();
+  };
+  if (fitPlayer.readyState >= 1) applySeek();
+  else {
+    fitPlayer.addEventListener('loadedmetadata', applySeek, { once: true });
+    if (autoplay) void playFit();
+  }
+}
+
+function playFitCue(item: DubFitItem, activeDurationUs: number) {
+  const endSec = Math.min(fitDuration, (item.startUs + activeDurationUs) / 1e6 + 0.08);
+  fitStopAt = endSec;
+  loadFitAudio(item.startUs / 1e6, true);
+}
 
 // These are 20 ms PCM peaks from the checked 48 kHz stems, not generated decorations.
 function track(id: string, peaks: number[], scale: number) {
@@ -104,6 +411,7 @@ function playback() {
 }
 
 async function play() {
+  if (!fitPlayer.paused) fitPlayer.pause();
   try {
     await player.play();
   } catch (error) {
@@ -222,7 +530,10 @@ function renderTrial() {
 
 function translate() {
   document.documentElement.lang = t('en', 'zh-CN');
-  document.title = t('RevCut — 15-second multilingual dub review', 'RevCut — 15 秒多语配音审听');
+  document.title = t(
+    'RevCut — Multilingual dub review & isochronous dub fit',
+    'RevCut — 多语配音审听与槽位自适应拟合',
+  );
   document.querySelectorAll<HTMLElement>('[data-zh]').forEach((node) => {
     node.dataset.en ??= node.textContent;
     node.textContent = t(node.dataset.en, node.dataset.zh!);
@@ -235,9 +546,13 @@ function translate() {
   el('voice').ariaLabel = t('Dubbing language', '配音语言');
   el('mode').ariaLabel = t('Listen to', '试听轨道');
   seek.ariaLabel = t('Seek audio', '选择试听位置');
+  el('fit-lang').ariaLabel = t('Target dub language', '目标配音语言');
+  fitSeek.ariaLabel = t('Seek dub fit timeline', '选择槽位拟合播放位置');
   renderTrial();
+  renderFitPanel();
   draw();
   playback();
+  fitPlayback();
 }
 
 player.onplay = player.onpause = playback;
@@ -297,13 +612,53 @@ button('locale').onclick = () => {
   zh = !zh;
   translate();
 };
+fitPlayer.onplay = fitPlayer.onpause = fitPlayback;
+fitPlayer.onseeked = fitPlayer.ontimeupdate = fitPosition;
+fitPlayer.onerror = () => {
+  el('fit-sound-error').hidden = false;
+};
+button('fit-play').onclick = () => {
+  fitStopAt = undefined;
+  if (fitPlayer.paused) void playFit();
+  else fitPlayer.pause();
+};
+fitSeek.oninput = () => {
+  fitStopAt = undefined;
+  fitPlayer.currentTime = fitSeek.valueAsNumber;
+  fitPosition();
+};
+document.querySelectorAll<HTMLButtonElement>('[data-fit-lang]').forEach((control) => {
+  control.onclick = () => {
+    fitPlayer.pause();
+    fitStopAt = undefined;
+    fitLang = control.dataset.fitLang as FitLang;
+    fitApplied = false;
+    renderFitPanel();
+    loadFitAudio(0, false);
+  };
+});
+button('fit-apply').onclick = () => {
+  fitStopAt = undefined;
+  const wasPlaying = !fitPlayer.paused;
+  fitApplied = true;
+  renderFitPanel();
+  loadFitAudio(0, wasPlaying);
+};
+button('fit-reset').onclick = () => {
+  fitStopAt = undefined;
+  const wasPlaying = !fitPlayer.paused;
+  fitApplied = false;
+  renderFitPanel();
+  loadFitAudio(0, wasPlaying);
+};
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon!);
 });
 createLedger();
 translate();
 player.controls = false;
-document.querySelectorAll<HTMLElement>('#locale,#studio,.trial,.ledger').forEach((node) => {
+fitPlayer.controls = false;
+document.querySelectorAll<HTMLElement>('#locale,#studio,.trial,.fit-studio,.ledger').forEach((node) => {
   node.hidden = false;
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

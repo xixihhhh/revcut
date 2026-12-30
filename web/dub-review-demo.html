@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>RevCut — 15-second multilingual dub review</title>
+    <title>RevCut — Multilingual dub review &amp; isochronous dub fit</title>
     <meta
       name="description"
-      content="Listen to M&amp;E ducking in English, Japanese and Chinese. Revoke a take, swap the sound bed and try exporting an unfinished review. No installation needed."
+      content="Listen to M&amp;E ducking in English, Japanese and Chinese, and test Isochronous Dub Fit slot alignment across zh→en/ja/es with pitch-preserving atempo and -16 LUFS."
     />
     <meta name="theme-color" content="#0e1116" />
     <link rel="canonical" href="https://xixihhhh.github.io/revcut/dub-review-demo.html" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="RevCut — 15-second multilingual dub review" />
+    <meta property="og:title" content="RevCut — Multilingual dub review &amp; isochronous dub fit" />
     <meta
       property="og:description"
-      content="Hear the sound bed drop by 12 dB and see why 12 of 27 takes need another listen."
+      content="Hear M&amp;E ducking drop by 12 dB and test Isochronous Dub Fit across zh→en, zh→ja and zh→es."
     />
     <meta property="og:url" content="https://xixihhhh.github.io/revcut/dub-review-demo.html" />
     <meta property="og:image" content="https://xixihhhh.github.io/revcut/assets/social-preview.png" />
@@ -32,6 +32,7 @@
         >
         <nav>
           <a class="home" href="./" data-zh="完整审阅台">Review desk</a>
+          <a class="nav-fit" href="#dub-fit" data-zh="槽位拟合">Dub fit</a>
           <button id="locale" lang="zh-CN" hidden>中文</button>
         </nav>
       </div>
@@ -152,6 +153,106 @@
           <p id="result" role="status" aria-live="polite"></p>
         </section>
       </div>
+      <section id="dub-fit" class="fit-studio" aria-labelledby="fit-title" hidden>
+        <div class="fit-head">
+          <div>
+            <h2 id="fit-title" data-zh="Isochronous Dub Fit · 多语配音槽位自适应拟合">
+              Isochronous Dub Fit · slot alignment &amp; audition
+            </h2>
+            <p
+              class="fit-sub"
+              data-zh="切换中→英/日/西语超长台词，直观核对绿/黄/红槽位；一键应用无变调 atempo 与 −16 LUFS 拟合让撞轨归零，红色超限句绝不粗暴加速成花栗鼠音。"
+            >
+              Switch between zh→en, zh→ja and zh→es dubs to inspect green, amber and red slots. Apply
+              pitch-preserving atempo (−16 LUFS) to clear collisions while red lines stay unsped for
+              script trimming.
+            </p>
+          </div>
+          <div class="switch" id="fit-lang" role="group" aria-label="Target dub language">
+            <button type="button" data-fit-lang="en" lang="en">中 → EN</button>
+            <button type="button" data-fit-lang="ja" lang="ja">中 → 日本語</button>
+            <button type="button" data-fit-lang="es" lang="es">中 → Español</button>
+          </div>
+        </div>
+        <audio id="fit-player" preload="metadata" src="./assets/dub/fit-en-raw.ogg"></audio>
+        <div class="fit-toolbar">
+          <div class="fit-playback">
+            <button type="button" id="fit-play" class="primary" aria-label="Play dub fit audio"></button>
+            <span id="fit-time">0:00.0</span><span class="duration">/ 0:10</span>
+            <span id="fit-mode-badge" class="fit-badge"></span>
+          </div>
+          <div class="fit-actions">
+            <button type="button" id="fit-apply" class="primary" data-zh="一键应用无变调拟合">
+              Apply pitch-preserving fit
+            </button>
+            <button type="button" id="fit-reset" class="quiet" data-zh="还原原始配音">
+              Reset raw dub
+            </button>
+          </div>
+        </div>
+        <div class="fit-metrics" aria-live="polite" aria-atomic="true">
+          <div class="metric green">
+            <strong id="fit-count-green">0</strong>
+            <span data-zh="绿 · 保持/微调 (≤1.05×)">Green · Keep (≤1.05×)</span>
+          </div>
+          <div class="metric amber">
+            <strong id="fit-count-amber">0</strong>
+            <span data-zh="黄 · 无变调拟合 (1.05–1.25×)">Amber · Atempo fit</span>
+          </div>
+          <div class="metric red">
+            <strong id="fit-count-red">0</strong>
+            <span data-zh="红 · 需删减 (>1.25×)">Red · Trim script</span>
+          </div>
+          <div class="metric collision" id="fit-collision-box">
+            <strong id="fit-collisions">0</strong>
+            <span data-zh="撞轨槽位">Collisions</span>
+          </div>
+        </div>
+        <div class="fit-timeline-wrap">
+          <div class="ruler fit-ruler" aria-hidden="true">
+            <span>0s</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10s</span>
+          </div>
+          <div class="fit-timeline" id="fit-timeline">
+            <div class="track-label">
+              <span data-zh="原中文说话槽位 · 120 ms 缓冲带">Source speech slots (ZH) · 120 ms guard gap</span>
+              <span id="fit-slot-meta">4 slots · 10.0s</span>
+            </div>
+            <div class="fit-lane source-lane" id="fit-source-lane"></div>
+            <div class="track-label fit-dub-label">
+              <span id="fit-dub-track-label">Target dub</span>
+              <span id="fit-lufs-meta">−16 LUFS · 0.85×–1.25×</span>
+            </div>
+            <div class="fit-lane dub-lane" id="fit-dub-lane"></div>
+            <svg
+              id="fit-wave"
+              viewBox="0 0 500 80"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            ></svg>
+            <div id="fit-cursor"></div>
+            <input
+              type="range"
+              id="fit-seek"
+              min="0"
+              max="10"
+              value="0"
+              step="0.01"
+              aria-label="Seek dub fit timeline"
+            />
+          </div>
+        </div>
+        <p id="fit-status" class="fit-status" role="status" aria-live="polite"></p>
+        <p
+          id="fit-sound-error"
+          class="fit-error"
+          role="alert"
+          hidden
+          data-zh="槽位试听音频暂时无法播放，请刷新页面或使用支持 Ogg Opus 的浏览器。"
+        >
+          Dub fit audio could not play. Reload or try a browser with Ogg Opus support.
+        </p>
+        <div id="fit-cards" class="fit-cards"></div>
+      </section>
       <section class="ledger" aria-labelledby="ledger-title" hidden>
         <div class="split">
           <h2 id="ledger-title" data-zh="跨镜对白台账">Cross-shot takes</h2>
@@ -173,11 +274,12 @@
           120 ms.
         </p>
         <p
-          data-zh="这里用 RevCut 0.3.0 和 FFmpeg 把课程中的合成语音与原创按键声、雨声混合。命令行会校验底轨是否与交付记录一致。演示在换底轨后额外要求重听全部混音，原配音审批仍保留。"
+          data-zh="这里用 RevCut 0.4.0 和 FFmpeg 把课程中的合成语音与原创按键声、雨声混合，并用 Isochronous Dub Fit 对英/日/西语超长台词实跑无变调 atempo 与 −16 LUFS 响度统一。命令行会校验底轨是否与交付记录一致。演示在换底轨后额外要求重听全部混音，原配音审批仍保留。"
         >
-          RevCut 0.3.0 and FFmpeg mixed synthetic course voices with original key taps and rain. The CLI
-          checks the bed against the delivery receipt. This demo also requires a fresh listen to every mix
-          after a bed change. The original voice approvals stay intact.
+          RevCut 0.4.0 and FFmpeg mixed synthetic course voices with original key taps and rain, and
+          rendered the zh→en/ja/es Isochronous Dub Fit demos with pitch-preserving atempo and −16 LUFS
+          normalization. The CLI checks the bed against the delivery receipt. This demo also requires a
+          fresh listen to every mix after a bed change. The original voice approvals stay intact.
         </p>
         <div class="links">
           <a class="home" href="./" data-zh="打开完整审阅台">Open the review desk</a>

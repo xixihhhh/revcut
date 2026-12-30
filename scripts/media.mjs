@@ -29,7 +29,7 @@ try {
   footer{margin-top:21px;display:flex;justify-content:space-between;color:#b0c2d3;font-size:21px}
   b{color:#4bddad;font-weight:520}
   </style>
-  <header><img src="http://127.0.0.1:4288/revcut/assets/favicon.svg">RevCut<span>v0.3.0</span></header>
+  <header><img src="http://127.0.0.1:4288/revcut/assets/favicon.svg">RevCut<span>v0.4.0</span></header>
   <h1>Three-way merge for multilingual video</h1>
   <section><img src="data:image/png;base64,${timeline.toString('base64')}"></section>
   <footer>Review subtitles and dubbing across master edits.<b>github.com/xixihhhh/revcut</b></footer></html>`);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 describe('static distribution', () => {
@@ -78,5 +79,25 @@ describe('static distribution', () => {
     const gif = readFileSync('docs/assets/demo.gif');
     expect(gif.toString('ascii', 0, 3)).toBe('GIF');
     expect(gif.toString('binary').split('\x21\xf9\x04').length).toBeGreaterThan(10);
+  });
+  it('enforces strict self-referencing canonical URLs on every HTML file and ships v0.4.0 release notes', () => {
+    const htmlFiles = readdirSync('docs', { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
+      .map((entry) => join(entry.parentPath, entry.name).replaceAll('\\', '/').slice('docs/'.length))
+      .sort();
+    expect(htmlFiles).toEqual(['404.html', 'dub-review-demo.html', 'index.html']);
+    for (const rel of htmlFiles) {
+      const content = readFileSync('docs/' + rel, 'utf8');
+      const matches = [...content.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?>/g)];
+      expect(matches, rel + ' canonical').toHaveLength(1);
+      const expected =
+        rel === 'index.html'
+          ? 'https://xixihhhh.github.io/revcut/'
+          : 'https://xixihhhh.github.io/revcut/' + rel;
+      expect(matches[0]![1]).toBe(expected);
+    }
+    const notes = readFileSync('docs/releases/v0.4.0.md', 'utf8');
+    expect(notes).toContain('# RevCut v0.4.0');
+    expect(notes).toContain('Isochronous Dub Fit');
   });
 });

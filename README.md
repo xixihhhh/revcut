@@ -2,24 +2,28 @@
 
 **Three-way merge for multilingual video revisions.** Compare the old master, the revised cut and your approved translation and dubbing tracks. Find what can move, what needs a new recording and what only a human can decide.
 
-**[Try the 15-second dub review](https://xixihhhh.github.io/revcut/dub-review-demo.html)** · Hear English, Japanese and Chinese over a ducked M&E bed. Revoke one approval, replace the background and try exporting unfinished work. No install needed.
+**[Try the 15-second dub review & Isochronous Dub Fit](https://xixihhhh.github.io/revcut/dub-review-demo.html)** · Hear English, Japanese and Chinese over a ducked M&E bed, and test `zh→en/ja/es` Isochronous Dub Fit slot alignment with pitch-preserving `atempo` (`-16 LUFS`). No install needed.
 
-[Try the offline review desk](https://xixihhhh.github.io/revcut/) · [Download the course](https://xixihhhh.github.io/revcut/course.zip) · [中文](README.zh-CN.md) · [Release](https://github.com/xixihhhh/revcut/releases/tag/v0.3.0) · [Project format](src/spec/README.md)
+[Try the offline review desk](https://xixihhhh.github.io/revcut/) · [Download the course](https://xixihhhh.github.io/revcut/course.zip) · [中文](README.zh-CN.md) · [Release](https://github.com/xixihhhh/revcut/releases/tag/v0.4.0) · [Project format](src/spec/README.md)
 
 [![CI](https://github.com/xixihhhh/revcut/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/revcut/actions/workflows/ci.yml)
 [![Security](https://github.com/xixihhhh/revcut/actions/workflows/security.yml/badge.svg)](https://github.com/xixihhhh/revcut/actions/workflows/security.yml)
 
 [![RevCut comparing timelines, playing original and revised takes, and confirming the review](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/)
 
-## Deliver a localized edit with 0.3
+## Isochronous Dub Fit & localized delivery in 0.4
 
 ```sh
+revcut fit --project project.json --report fit-plan.json
+revcut fit --project project.json --apply --out fitted --me-track me.wav
 revcut apply --plan confirmed.json --me-track me.wav --out delivery
 revcut verify --plan confirmed.json --out delivery --me-track me.wav
 revcut export-nle --plan confirmed.json --delivery delivery --to fcpxml --out Edit.fcpxmld --lang en
 revcut export-nle --plan confirmed.json --delivery delivery --to otio --out Edit.otio
 revcut export-nle --plan confirmed.json --delivery delivery --to manifest --out handoff
 ```
+
+- **Isochronous Dub Fit (`revcut fit`).** Compare each localized dub take (real WAV or text-estimated duration) against its source speech slot and neighboring guard gap (`120 ms` default). Every cue lands in one of three tiers: **`green`** (`<=1.05x`, keep native speed or apply subtle micro-fit), **`amber`** (`1.05x`–`1.25x`, auto-fit into the exact slot via chained pitch-preserving FFmpeg `atempo` bounded to `0.85x`–`1.25x`), or **`red`** (`>1.25x` or severe collision, flagged `needs_script_trim` with target seconds and suggested trim counts — never sped into chipmunk speech). Pass `--apply --out fitted` to normalize voice loudness to **`-16 LUFS`** (`TP <= -1.5 dBTP`), pad trailing silence to exact 48 kHz frames, and write M&E-ready aligned stems plus `fit-report.json`. Pass `--slots slots.json` for standalone cue tables.
 
 - **Mix.** Use a mono or stereo M&E WAV starting at program zero. RevCut resamples it to 48 kHz, trims excess or pads the tail with silence and keeps the result in `_me/bed.wav`. Each language retains the legacy dry `en.wav` plus `en/stem.wav` and `en/mix.wav`. A 20 ms smooth attack precedes each approved dialogue window. The bed stays 12 dB lower through the window and returns over 120 ms. Sums saturate at the PCM limits. Inspect `clippedSamples` for overloads. Verification rechecks every sample against the normalized bed and dry take. Pass the original `--me-track` to check its normalized content too.
 - **Export.** RevCut validates the confirmed build again. A directory or Final Cut bundle packages the media and SRTs. A single .otio, .fcpxml or .json links to local files. The chosen language starts active, defaulting to the first sorted language. Switch its audio and subtitle lanes together. Markers record human decisions. OTIO uses text generators and Final Cut uses Basic Title. Check layout and rounding inside the target editor. A visual manifest needs the bound revised master or an explicit local `--source`.
@@ -67,13 +71,13 @@ To reproduce the samples, run `npm ci` and `npm run demo:audio` with FFmpeg, lib
 Use Node.js 22.14+ with FFmpeg and ffprobe on PATH. The versioned archive includes the runtime, example, JSON Schema and Agent Skill. Try a disposable example in a fresh directory.
 
 ```sh
-npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz revcut demo
+npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz revcut demo
 ```
 
-For repeated use, install the [release archive](https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz) or use the separately maintained [Homebrew tap](https://github.com/xixihhhh/homebrew-tap).
+For repeated use, install the [release archive](https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz) or use the separately maintained [Homebrew tap](https://github.com/xixihhhh/homebrew-tap).
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.3.0/revcut-0.3.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz
 revcut --version
 ```
 
@@ -128,7 +132,7 @@ Configure a stdio server with an explicit project. Without `--project` the serve
 }
 ```
 
-`revcut_plan` returns a draft, `revcut_explain` reports a language and cue’s evidence, and `revcut_propose_shorter` checks a shorter suggestion for an unlocked timing conflict. Pass an existing `--plan confirmed.json` to inspect a locked review. The server never approves, edits, renders or calls a paid model. See [the Agent Skill](skills/revcut/SKILL.md) and [security boundary](SECURITY.md).
+`revcut_plan` returns a draft, `revcut_explain` reports a language and cue’s evidence, `revcut_propose_shorter` checks a shorter suggestion for an unlocked timing conflict, and `plan_isochronous_dub` evaluates dub-to-slot ratios, guard-gap collisions, pitch-preserving `atempo` chains and `needs_script_trim` copy guidance. Pass an existing `--plan confirmed.json` to inspect a locked review. The server never approves, edits, renders or calls a paid model. See [the Agent Skill](skills/revcut/SKILL.md) and [security boundary](SECURITY.md).
 
 ## Develop
 

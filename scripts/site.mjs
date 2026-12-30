@@ -17,6 +17,7 @@ rmSync(docs, { recursive: true, force: true });
 mkdirSync(docs);
 for (const asset of [
   'assets',
+  'releases',
   'index.html',
   'dub-review-demo.html',
   'dub-review.css',

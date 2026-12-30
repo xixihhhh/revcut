@@ -177,6 +177,16 @@ try {
       errors.push(error.message);
       console.error(error);
     });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        // Offline fetch test deliberately requests an uncached .flac to verify HTTP 503.
+        if (!text.includes('uncached-sound.flac') && !text.includes('503')) {
+          errors.push('console.error: ' + text);
+          console.error(text);
+        }
+      }
+    });
     await page.addInitScript(() => {
       // Observe the real buffer sources. Do not replace playback or alter audio levels.
       window.scheduled = [];
@@ -193,6 +203,10 @@ try {
     });
     await page.goto(url + (w === 390 ? '?webview=1' : ''), { waitUntil: 'domcontentloaded' });
     await ready(page);
+    assert.equal(
+      await page.locator('link[rel="canonical"]').getAttribute('href'),
+      'https://xixihhhh.github.io/revcut/',
+    );
     await checkWidth(page);
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     assert.equal(await page.locator('#webview').isVisible(), w === 390);
@@ -315,11 +329,44 @@ try {
     await localReview(page, w, true);
     await page.click('.dub-link');
     await page.locator('.take').first().waitFor();
+    assert.equal(
+      await page.locator('link[rel="canonical"]').getAttribute('href'),
+      'https://xixihhhh.github.io/revcut/dub-review-demo.html',
+    );
     assert.equal(await page.locator('.take').count(), 27);
     const counts = async () => page.locator('#reuse, #hold').allTextContents();
     assert.deepEqual(await counts(), ['15', '12']);
-    await page.click('#locale');
     await checkWidth(page);
+    // Exercise Isochronous Dub Fit across zh->en/ja/es in English, then bilingual Chinese
+    for (const fitLang of ['en', 'ja', 'es']) {
+      await page.click('[data-fit-lang="' + fitLang + '"]');
+      assert.deepEqual(
+        await page
+          .locator('#fit-count-green, #fit-count-amber, #fit-count-red, #fit-collisions')
+          .allTextContents(),
+        ['1', '2', '1', '2'],
+      );
+      await page.click('#fit-apply');
+      assert.equal(await page.locator('#fit-collisions').textContent(), '0');
+      assert.equal(await page.locator('#fit-collision-box.clear').count(), 1);
+      assert.equal(await page.locator('.fit-card.red').count(), 1);
+      await page.click('#fit-play');
+      await page.waitForFunction(() => {
+        const audio = document.getElementById('fit-player');
+        return audio && !audio.paused && audio.currentTime > 0.05 && Math.abs(audio.duration - 10) < 0.25;
+      });
+      await page.click('#fit-play');
+      await page.click('#fit-reset');
+      assert.equal(await page.locator('#fit-collisions').textContent(), '2');
+    }
+    await checkWidth(page);
+    await page.click('#locale');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
+    await checkWidth(page);
+    await page.click('#fit-apply');
+    assert.equal(await page.locator('#fit-collisions').textContent(), '0');
+    await checkWidth(page);
+    await page.click('#fit-reset');
     await page.click('#revoke');
     assert.deepEqual(await counts(), ['14', '13']);
     await page.click('#replace');
@@ -337,7 +384,7 @@ try {
       await page.click('#play');
     }
     await checkWidth(page);
-    log(w + ' offline dub review, three languages and export guard');
+    log(w + ' offline dub review, Isochronous Dub Fit (en/ja/es), three languages and export guard');
     await context.close();
   }
   assert.deepEqual(errors, []);

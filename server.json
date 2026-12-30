@@ -3,10 +3,10 @@
   "name": "io.github.xixihhhh/revcut",
   "title": "RevCut",
   "description": "Review translation and dubbing conflicts between two local edits without modifying the project.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "repository": {
     "source": "github",
     "url": "https://github.com/xixihhhh/revcut"
   },
-  "websiteUrl": "https://github.com/xixihhhh/revcut/blob/v0.3.0/MCP.md"
+  "websiteUrl": "https://github.com/xixihhhh/revcut/blob/v0.4.0/MCP.md"
 }

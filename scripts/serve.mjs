@@ -14,6 +14,7 @@ const types = {
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
   '.txt': 'text/plain',
+  '.md': 'text/markdown; charset=utf-8',
   '.zip': 'application/zip',
   '.mp4': 'video/mp4',
 };

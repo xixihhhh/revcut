@@ -1,3 +1,12 @@
+# RevCut v0.4.0
+
+Released 2026-12-30
+
+- Add the **Isochronous Dub Fit** engine (`src/core/dub-fit.ts`) with exact `ratio = dubDuration / slotDuration` analysis, guard-gap & next-cue collision detection, and three explicit status tiers: `green` (`<=1.05x`), `amber` (`1.05x`–`1.25x` pitch-preserving FFmpeg `atempo` bounded to `0.85x`–`1.25x`), and `red` (`>1.25x` or severe collision, marked `needs_script_trim` with target duration and copy-trim guidance — never chipmunk-accelerated).
+- Add the `revcut fit` CLI command supporting read-only planning and `--apply` execution with pitch-preserving `atempo`, exact frame-level silence padding, two-pass `-16 LUFS` EBU R128 loudness normalization, M&E-ready aligned WAV stems and structured `fit-report.json`.
+- Add the read-only `plan_isochronous_dub` MCP tool for evaluating project or custom multilingual dub slots over stdio.
+- Add the interactive Isochronous Dub Fit slot-alignment & audition panel to the offline dub review page (`zh→en`, `zh→ja`, `zh→es`) with real FFmpeg-fitted Ogg Opus playback and live collision-to-zero visualization.
+
 # RevCut v0.3.0
 
 Released 2026-12-27
