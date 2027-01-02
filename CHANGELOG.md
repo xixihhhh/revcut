@@ -1,3 +1,10 @@
+# RevCut v0.4.1
+
+Released 2027-01-02
+
+- Add full MCP 2026 tool `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 4 read-only MCP tools (`revcut_plan`, `revcut_explain`, `revcut_propose_shorter`, `plan_isochronous_dub`) with explicit stdio `tools/list` assertions.
+- Add `.claude-plugin/plugin.json` and a bespoke 512×512 PNG brand icon (`.claude-plugin/icon.png`) for Claude Plugin Directory readiness (`claude plugin validate --strict .` passes with 0 `ICON_MISSING`).
+
 # RevCut v0.4.0
 
 Released 2026-12-30

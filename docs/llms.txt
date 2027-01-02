@@ -6,6 +6,7 @@ Compare two master timelines and approved per-language assets. Stable IDs or uni
 
 - [Live offline review](https://xixihhhh.github.io/revcut/)
 - [15-second multilingual dub review & Isochronous Dub Fit](https://xixihhhh.github.io/revcut/dub-review-demo.html) — Compare original and ducked M&E, revoke an approval, test an incomplete export, and audition zh→en/ja/es Isochronous Dub Fit with pitch-preserving atempo and -16 LUFS loudness normalization.
+- [Release v0.4.1 notes](https://xixihhhh.github.io/revcut/releases/v0.4.1.md)
 - [Release v0.4.0 notes](https://xixihhhh.github.io/revcut/releases/v0.4.0.md)
 - [Course example](https://xixihhhh.github.io/revcut/course.zip)
 - [Project schema](https://xixihhhh.github.io/revcut/project.schema.json)

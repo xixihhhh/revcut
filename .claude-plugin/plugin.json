@@ -1,0 +1,26 @@
+{
+  "name": "revcut",
+  "version": "0.4.1",
+  "description": "Review translation and dubbing conflicts between two local video edits, run Isochronous Dub Fit (pitch-preserving atempo & -16 LUFS alignment), and inspect migration plans safely over 4 read-only local MCP tools.",
+  "icon": "./.claude-plugin/icon.png",
+  "author": {
+    "name": "xixihhhh",
+    "url": "https://github.com/xixihhhh"
+  },
+  "homepage": "https://xixihhhh.github.io/revcut/",
+  "repository": "https://github.com/xixihhhh/revcut",
+  "license": "MIT",
+  "skills": ["./skills/revcut"],
+  "mcpServers": {
+    "revcut": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "--package",
+        "https://github.com/xixihhhh/revcut/releases/download/v0.4.1/revcut-0.4.1.tgz",
+        "revcut",
+        "mcp"
+      ]
+    }
+  }
+}

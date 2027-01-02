@@ -27,7 +27,7 @@ import type { Plan, Project } from '../spec/types.js';
 import { checkMasters, checkedAudio, checkedSelection } from '../core/wav.js';
 
 const course = fileURLToPath(new URL('../../examples/course/', import.meta.url));
-const help = `RevCut 0.4.0 · three-way merge for multilingual video revisions
+const help = `RevCut 0.4.1 · three-way merge for multilingual video revisions
 
   revcut demo [--out revcut-demo] [--confirm NAME]
   revcut import --base OLD --revised NEW --track en=en.srt [--wav-dir . | --subtitles-only] [--cutbridge PATH] [--approved] [--project project.json]
@@ -110,7 +110,7 @@ export async function main(args: string[]) {
     strict: true,
   });
   const [command] = positionals;
-  if (options.version) return console.log('0.4.0');
+  if (options.version) return console.log('0.4.1');
   if (options.help || !command || command === 'help') return console.log(help);
   const allowed: Record<string, string[]> = {
     demo: ['out', 'confirm'],

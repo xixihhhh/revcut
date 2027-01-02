@@ -1,12 +1,12 @@
-# RevCut 0.4.0 · local MCP server
+# RevCut 0.4.1 · local MCP server
 
-Install the exact [GitHub release](https://github.com/xixihhhh/revcut/releases/tag/v0.4.0) with Node.js 22.14+. Compare the SHA-256 of the downloaded archive with the release checksum before installing.
+Install the exact [GitHub release](https://github.com/xixihhhh/revcut/releases/tag/v0.4.1) with Node.js 22.14+. Compare the SHA-256 of the downloaded archive with the release checksum before installing.
 
 ```sh
-curl -fLO https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz
-curl -fLO https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz.sha256
-shasum -a 256 -c revcut-0.4.0.tgz.sha256
-npm install --global --ignore-scripts ./revcut-0.4.0.tgz
+curl -fLO https://github.com/xixihhhh/revcut/releases/download/v0.4.1/revcut-0.4.1.tgz
+curl -fLO https://github.com/xixihhhh/revcut/releases/download/v0.4.1/revcut-0.4.1.tgz.sha256
+shasum -a 256 -c revcut-0.4.1.tgz.sha256
+npm install --global --ignore-scripts ./revcut-0.4.1.tgz
 revcut --version
 ```
 

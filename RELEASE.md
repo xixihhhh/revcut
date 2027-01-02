@@ -1,11 +1,7 @@
-# RevCut v0.4.0
+# RevCut v0.4.1
 
-[Open the offline review desk](https://xixihhhh.github.io/revcut/) · [Try Isochronous Dub Fit](https://xixihhhh.github.io/revcut/dub-review-demo.html#dub-fit) · [中文指南](https://github.com/xixihhhh/revcut/blob/v0.4.0/README.zh-CN.md)
+[Open the offline review desk](https://xixihhhh.github.io/revcut/) · [Try Isochronous Dub Fit](https://xixihhhh.github.io/revcut/dub-review-demo.html#dub-fit) · [中文指南](https://github.com/xixihhhh/revcut/blob/v0.4.1/README.zh-CN.md)
 
-- **Isochronous Dub Fit (`revcut fit`)**: Compare every localized dub cue (measured WAV or text-estimated duration) against its source speech slot and next-cue guard gap. Classify cues into `green` (`<=1.05x`), `amber` (`1.05x`–`1.25x`, auto-fitted via pitch-preserving FFmpeg `atempo` bounded to `0.85x`–`1.25x`), and `red` (`>1.25x` or severe collision, flagged `needs_script_trim` with target seconds and suggested word/character trims so speech is never accelerated into chipmunk audio).
-- **M&E-ready aligned WAV & `-16 LUFS` normalization**: Run `revcut fit --project project.json --apply --out fitted` (or pass `--slots slots.json` and optional `--me-track me.wav`) to render frame-accurate per-cue WAVs, timeline-aligned 48 kHz stems normalized to `-16 LUFS` (`TP <= -1.5 dBTP`, zero clipping), and `fit-report.json`.
-- **MCP `plan_isochronous_dub`**: Added read-only `plan_isochronous_dub` to the local stdio MCP server ([MCP guide](https://github.com/xixihhhh/revcut/blob/v0.4.0/MCP.md)) for planning project tracks or custom multilingual cue arrays.
-- **Interactive slot-alignment & audition panel**: Switch between `zh→en`, `zh→ja` and `zh→es` dubs in the [online dub review demo](https://xixihhhh.github.io/revcut/dub-review-demo.html#dub-fit), inspect green/amber/red slots, apply pitch-preserving fit to watch collisions drop to zero, and audition real FFmpeg-rendered raw vs. `-16 LUFS` fitted tracks.
-- **Preserved v0.3 guarantees**: Integer 48 kHz M&E ducking (`apply --me-track` / `verify`), multilingual FCPXML / OTIO / manifest export (`export-nle`), unapproved local TTS candidate synthesis, offline browser review desk, and read-only PR conflict gate remain unchanged and verified.
-
-Use Node.js 22.14+ with FFmpeg and ffprobe for audio delivery and `revcut fit --apply`. The checksum covers the CLI archive. The course ZIP contains two silent videos and synthetic voice tracks. A confirmation binds the review to the inputs and a self-declared reviewer.
+- **Full MCP 2026 Tool Annotations (4/4 tools)**: Every read-only MCP tool (`revcut_plan`, `revcut_explain`, `revcut_propose_shorter`, `plan_isochronous_dub`) now exposes explicit `annotations` (`title`, `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`), verified by stdio `tools/list` integration tests.
+- **Official Plugin Directory Manifest & Brand Icon**: Added `.claude-plugin/plugin.json` and a bespoke 512×512 PNG brand icon (`.claude-plugin/icon.png`), passing `claude plugin validate --strict .` with 0 `ICON_MISSING` and 0 `MANIFEST_NOT_FOUND`.
+- **Preserved v0.4.0 Isochronous Dub Fit & M&E Guarantees**: Pitch-preserving FFmpeg `atempo` (`0.85x`–`1.25x`), `-16 LUFS` normalization, integer 48 kHz M&E ducking, multilingual FCPXML / OTIO / manifest export, and read-only PR conflict gating remain unchanged and verified.

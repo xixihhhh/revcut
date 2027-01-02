@@ -19,7 +19,7 @@ describe('executable and MCP host boundaries', () => {
   const run = (...args: string[]) =>
     spawnSync(join(temp, 'revcut'), args, { encoding: 'utf8', cwd: temp });
   it('works behind a symlink and rejects typos', () => {
-    expect(run('--version').stdout.trim()).toBe('0.4.0');
+    expect(run('--version').stdout.trim()).toBe('0.4.1');
     expect(run('--help').stdout).toContain('export-manifest');
     expect(run('--help').stdout).toContain('revcut fit');
     expect(run('apply', '--force').status).not.toBe(0);
@@ -103,12 +103,21 @@ describe('executable and MCP host boundaries', () => {
     });
     try {
       await client.connect(transport);
-      expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual([
+      const listed = (await client.listTools()).tools;
+      expect(listed.map((t) => t.name).sort()).toEqual([
         'plan_isochronous_dub',
         'revcut_explain',
         'revcut_plan',
         'revcut_propose_shorter',
       ]);
+      for (const tool of listed) {
+        expect(typeof tool.annotations?.title).toBe('string');
+        expect((tool.annotations?.title ?? '').length).toBeGreaterThan(0);
+        expect(typeof tool.annotations?.readOnlyHint).toBe('boolean');
+        expect(typeof tool.annotations?.destructiveHint).toBe('boolean');
+        expect(typeof tool.annotations?.idempotentHint).toBe('boolean');
+        expect(typeof tool.annotations?.openWorldHint).toBe('boolean');
+      }
       const query = () => client.callTool({ name: 'revcut_plan', arguments: {} });
       const old = await query();
       const suggest = (key: string) =>

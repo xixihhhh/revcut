@@ -10,8 +10,8 @@ import {
 import type { Plan } from '../spec/types.js';
 
 export async function serve(plan: Plan) {
-  const server = new McpServer({ name: 'revcut', version: '0.4.0' });
-  const annotations = {
+  const server = new McpServer({ name: 'revcut', version: '0.4.1' });
+  const baseAnnotations = {
     readOnlyHint: true,
     destructiveHint: false,
     openWorldHint: false,
@@ -33,7 +33,7 @@ export async function serve(plan: Plan) {
     {
       description:
         'Read the deterministic migration plan for the project chosen by the host. Does not confirm it or modify files.',
-      annotations,
+      annotations: { ...baseAnnotations, title: 'Read Migration Plan' },
       inputSchema: z.strictObject({}),
     },
     async () => result(plan),
@@ -43,7 +43,7 @@ export async function serve(plan: Plan) {
     {
       description:
         'Inspect original approvals, candidates, timing evidence and legal remedies for one revised cue.',
-      annotations,
+      annotations: { ...baseAnnotations, title: 'Explain Revised Cue' },
       inputSchema: z.strictObject(selector),
     },
     async (input) => result(find(input)),
@@ -53,7 +53,7 @@ export async function serve(plan: Plan) {
     {
       description:
         'Check a shorter translation and return a suggestion only. A new recording and human review are still required.',
-      annotations,
+      annotations: { ...baseAnnotations, title: 'Propose Shorter Translation' },
       inputSchema: z.strictObject({ ...selector, translation: z.string().trim().min(1).max(2000) }),
     },
     async (input) => {
@@ -86,7 +86,7 @@ export async function serve(plan: Plan) {
     {
       description:
         'Analyze localized dub durations against source speech slots and guard gaps, classifying each cue as green (<=1.05x), amber (1.05x-1.25x pitch-preserving atempo) or red (>1.25x or collision: needs_script_trim with copy-trim guidance). Read-only.',
-      annotations,
+      annotations: { ...baseAnnotations, title: 'Plan Isochronous Dub Fit' },
       inputSchema: z.strictObject({
         lang: z.string().min(2).optional(),
         guardGapMs: z.number().min(0).max(2000).optional(),

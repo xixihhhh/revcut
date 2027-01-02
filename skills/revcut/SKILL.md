@@ -12,7 +12,7 @@ Use this skill for revision work with an old master, a new cut and reviewed lang
 Use Node.js 22.14 or newer. FFmpeg and ffprobe must be on PATH for rendering and verification. Use either the versioned release or the Homebrew tap.
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.4.1/revcut-0.4.1.tgz
 revcut --version
 ```
 
