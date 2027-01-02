@@ -188,6 +188,9 @@
             <button type="button" id="fit-reset" class="quiet" data-zh="还原原始配音">
               Reset raw dub
             </button>
+            <button type="button" id="fit-export-patch" class="quiet" data-zh="导出 Timeline Patch v1 JSON">
+              Export Timeline Patch v1 JSON
+            </button>
           </div>
         </div>
         <div class="fit-metrics" aria-live="polite" aria-atomic="true">
@@ -252,6 +255,18 @@
           Dub fit audio could not play. Reload or try a browser with Ogg Opus support.
         </p>
         <div id="fit-cards" class="fit-cards"></div>
+        <div class="fit-patch-box" id="fit-patch-box">
+          <div class="fit-patch-head">
+            <div>
+              <strong data-zh="标准互操作补丁预览 · cutbridge.timeline-patch.v1">
+                Standard Interop Patch Preview · cutbridge.timeline-patch.v1
+              </strong>
+              <span id="fit-patch-summary" class="fit-patch-summary"></span>
+            </div>
+            <span class="fit-patch-tag">attach_dub_track · CutBridge / CutStudio</span>
+          </div>
+          <pre id="fit-patch-preview" class="fit-patch-preview" tabindex="0"></pre>
+        </div>
       </section>
       <section class="ledger" aria-labelledby="ledger-title" hidden>
         <div class="split">
@@ -274,12 +289,14 @@
           120 ms.
         </p>
         <p
-          data-zh="这里用 RevCut 0.4.0 和 FFmpeg 把课程中的合成语音与原创按键声、雨声混合，并用 Isochronous Dub Fit 对英/日/西语超长台词实跑无变调 atempo 与 −16 LUFS 响度统一。命令行会校验底轨是否与交付记录一致。演示在换底轨后额外要求重听全部混音，原配音审批仍保留。"
+          data-zh="这里用 RevCut 0.5.0 和 FFmpeg 把课程中的合成语音与原创按键声、雨声混合，并用 Isochronous Dub Fit 对英/日/西语超长台词实跑无变调 atempo 与 −16 LUFS 响度统一，同时支持一键导出标准 cutbridge.timeline-patch.v1 JSON 供 CutBridge / CutStudio 无缝合轨。命令行会校验底轨是否与交付记录一致。演示在换底轨后额外要求重听全部混音，原配音审批仍保留。"
         >
-          RevCut 0.4.0 and FFmpeg mixed synthetic course voices with original key taps and rain, and
+          RevCut 0.5.0 and FFmpeg mixed synthetic course voices with original key taps and rain,
           rendered the zh→en/ja/es Isochronous Dub Fit demos with pitch-preserving atempo and −16 LUFS
-          normalization. The CLI checks the bed against the delivery receipt. This demo also requires a
-          fresh listen to every mix after a bed change. The original voice approvals stay intact.
+          normalization, and compiles standard cutbridge.timeline-patch.v1 JSON for direct CutBridge
+          and CutStudio track assembly. The CLI checks the bed against the delivery receipt. This demo
+          also requires a fresh listen to every mix after a bed change. The original voice approvals
+          stay intact.
         </p>
         <div class="links">
           <a class="home" href="./" data-zh="打开完整审阅台">Open the review desk</a>

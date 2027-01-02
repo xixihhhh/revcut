@@ -12,7 +12,7 @@ Use this skill for revision work with an old master, a new cut and reviewed lang
 Use Node.js 22.14 or newer. FFmpeg and ffprobe must be on PATH for rendering and verification. Use either the versioned release or the Homebrew tap.
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.4.1/revcut-0.4.1.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.5.0/revcut-0.5.0.tgz
 revcut --version
 ```
 
@@ -46,10 +46,12 @@ revcut export-manifest --project project.json --plan confirmed.json --lang en --
 
 Check every requested language, duration, subtitle interval and verification result. Report failed checks directly. Preserve earlier deliveries.
 
-## Isochronous Dub Fit
+## Isochronous Dub Fit & CutBridge Timeline Patch v1
 
 Run `revcut fit --project project.json` (or `--slots slots.json`) to compare localized dub durations against source speech slots and neighboring guard gaps. Each cue is classified as `green` (`<=1.05x`), `amber` (`1.05x`–`1.25x`, fitted with pitch-preserving FFmpeg `atempo` within `0.85x`–`1.25x`), or `red` (`>1.25x` or severe collision, marked `needs_script_trim` with target seconds and suggested trim counts; never chipmunk-accelerated). Add `--apply --out fitted` (and optional `--me-track me.wav`) to render aligned 48 kHz `-16 LUFS` WAVs and `fit-report.json`.
 
+Run `revcut patch --fit-report fitted/fit-report.json --fps 24 --out dub.timeline-patch.v1.json` (or `--project project.json` / `--slots slots.json`) to deterministically compile the green/amber fitted tracks, exact slot timecodes, 48 kHz channel metadata and red `needs_script_trim` markers into a standard `cutbridge.timeline-patch.v1` JSON (`attach_dub_track`) ready for `cutbridge patch` or `cutstudio`.
+
 ## MCP
 
-Start `revcut mcp --project project.json` over stdio. The host chooses the project. `revcut_plan` reads the plan, `revcut_explain` accepts a language and cue key, `revcut_propose_shorter` checks an unapproved shorter suggestion for a timing conflict, and `plan_isochronous_dub` evaluates multilingual dub-slot ratios, guard-gap collisions, `atempo` chains and copy-trim advice. The MCP server cannot confirm or write a plan, modify a lock or render media.
+Start `revcut mcp --project project.json` over stdio. The host chooses the project. `revcut_plan` reads the plan, `revcut_explain` accepts a language and cue key, `revcut_propose_shorter` checks an unapproved shorter suggestion for a timing conflict, `plan_isochronous_dub` evaluates multilingual dub-slot ratios, guard-gap collisions, `atempo` chains and copy-trim advice, and `export_timeline_patch` compiles deterministic `cutbridge.timeline-patch.v1` JSON (`attach_dub_track`). All 5 tools are strictly read-only; the MCP server cannot confirm or write a plan, modify a lock or render media.

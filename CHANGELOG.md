@@ -1,3 +1,11 @@
+# RevCut v0.5.0
+
+Released 2027-01-02
+
+- Add the deterministic **CutBridge Timeline Patch v1** compiler (`src/core/timeline-patch-export.ts`) and `revcut patch` CLI command to compile RevCut Isochronous Dub Fit plans and applied FFmpeg fit reports (green/amber fitted tracks, exact slot timecodes & frames, channel/sample-rate metadata, and red `needs_script_trim` markers) into standard `cutbridge.timeline-patch.v1` JSON (`attach_dub_track`) for direct ingestion by `cutbridge patch` or `cutstudio`.
+- Add the 5th read-only MCP tool `export_timeline_patch` with complete MCP 2026 tool `annotations` (`title`, `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`), verified over real stdio `tools/list` and `tools/call`.
+- Add a live `cutbridge.timeline-patch.v1` JSON preview and 1-click browser-local download button to `dub-review-demo.html#dub-fit` across `zh→en`, `zh→ja`, and `zh→es`.
+
 # RevCut v0.4.1
 
 Released 2027-01-02

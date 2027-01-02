@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: xixihhhh/revcut@v0.4.0
+      - uses: xixihhhh/revcut@v0.5.0
         with:
           mode: plan
           input: fixtures/project.json

@@ -1,7 +1,7 @@
 {
   "name": "revcut",
-  "version": "0.4.1",
-  "description": "Review translation and dubbing conflicts between two local video edits, run Isochronous Dub Fit (pitch-preserving atempo & -16 LUFS alignment), and inspect migration plans safely over 4 read-only local MCP tools.",
+  "version": "0.5.0",
+  "description": "Review translation and dubbing conflicts between two local video edits, run Isochronous Dub Fit (pitch-preserving atempo & -16 LUFS alignment), export cutbridge.timeline-patch.v1 JSON, and inspect migration plans safely over 5 read-only local MCP tools.",
   "icon": "./.claude-plugin/icon.png",
   "author": {
     "name": "xixihhhh",
@@ -17,7 +17,7 @@
       "args": [
         "-y",
         "--package",
-        "https://github.com/xixihhhh/revcut/releases/download/v0.4.1/revcut-0.4.1.tgz",
+        "https://github.com/xixihhhh/revcut/releases/download/v0.5.0/revcut-0.5.0.tgz",
         "revcut",
         "mcp"
       ]

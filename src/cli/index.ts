@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   apply,
+  compileDubFitToTimelinePatch,
   generateCandidates,
   confirmPlan,
   createPlan,
@@ -21,13 +22,15 @@ import {
   validatePlan,
   verify,
   type DubFitOptions,
+  type DubFitPatchSource,
   type DubFitSlotInput,
+  type TimelinePatchExportOptions,
 } from '../index.js';
 import type { Plan, Project } from '../spec/types.js';
 import { checkMasters, checkedAudio, checkedSelection } from '../core/wav.js';
 
 const course = fileURLToPath(new URL('../../examples/course/', import.meta.url));
-const help = `RevCut 0.4.1 · three-way merge for multilingual video revisions
+const help = `RevCut 0.5.0 · three-way merge for multilingual video revisions
 
   revcut demo [--out revcut-demo] [--confirm NAME]
   revcut import --base OLD --revised NEW --track en=en.srt [--wav-dir . | --subtitles-only] [--cutbridge PATH] [--approved] [--project project.json]
@@ -37,6 +40,9 @@ const help = `RevCut 0.4.1 · three-way merge for multilingual video revisions
   revcut fit [--project project.json [--plan plan.json] | --slots slots.json] [--lang en]
              [--apply --out dub-fit [--me-track me.wav]] [--report fit-report.json]
              [--guard-ms 120] [--target-lufs -16]
+  revcut patch [--project project.json [--plan plan.json] | --slots slots.json | --fit-report fit-report.json]
+               [--lang en] [--fps 24] [--channels 1] [--sample-rate 48000]
+               [--mute-original] [--duck-db -12] [--guard-ms 120] [--target-lufs -16] [--out patch.json]
   revcut synthesize --plan draft.json --tts-adapter file.mjs [--translations text.json] [--out candidates]
   revcut apply --plan confirmed.json [--project project.json] [--out delivery] [--me-track me.wav]
   revcut verify --plan confirmed.json [--project project.json] [--out delivery] [--me-track me.wav]
@@ -51,6 +57,7 @@ Use --subtitles-only for text review without WAV files. This cannot approve dubb
 Put individual PCM WAV files under WAV-DIR/LANG/KEY.wav. Only attest --approved
 for previously reviewed source assets. Plan never confirms without --confirm NAME.
 Fit classifies each dub slot as green (<=1.05x), amber (1.05x-1.25x pitch-preserving atempo) or red (>1.25x or collision: needs_script_trim).
+Patch compiles Isochronous Dub Fit results into a deterministic cutbridge.timeline-patch.v1 JSON (attach_dub_track + needs_script_trim flags).
 Use a fresh output path. Apply, verify and fit --apply need FFmpeg and ffprobe in PATH.
 MCP is read-only and serves the bundled example unless --project is supplied.`;
 const json = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
@@ -102,15 +109,21 @@ export async function main(args: string[]) {
       cutbridge: { type: 'string' },
       approved: { type: 'boolean' },
       slots: { type: 'string' },
+      'fit-report': { type: 'string' },
       apply: { type: 'boolean' },
       'guard-ms': { type: 'string' },
       'target-lufs': { type: 'string' },
+      fps: { type: 'string' },
+      channels: { type: 'string' },
+      'sample-rate': { type: 'string' },
+      'mute-original': { type: 'boolean' },
+      'duck-db': { type: 'string' },
     },
     allowPositionals: true,
     strict: true,
   });
   const [command] = positionals;
-  if (options.version) return console.log('0.4.1');
+  if (options.version) return console.log('0.5.0');
   if (options.help || !command || command === 'help') return console.log(help);
   const allowed: Record<string, string[]> = {
     demo: ['out', 'confirm'],
@@ -148,6 +161,21 @@ export async function main(args: string[]) {
       'me-track',
       'guard-ms',
       'target-lufs',
+    ],
+    patch: [
+      'project',
+      'plan',
+      'slots',
+      'fit-report',
+      'lang',
+      'fps',
+      'channels',
+      'sample-rate',
+      'mute-original',
+      'duck-db',
+      'guard-ms',
+      'target-lufs',
+      'out',
     ],
     synthesize: ['project', 'plan', 'out', 'tts-adapter', 'translations'],
     apply: ['project', 'out', 'plan', 'me-track'],
@@ -275,6 +303,91 @@ export async function main(args: string[]) {
     const fitPlan = planIsochronousDub(fitSlots, fitOptions);
     if (options.report) write(options.report, json(fitPlan));
     return console.log(json(fitPlan).trimEnd());
+  }
+  if (command === 'patch') {
+    const sourceFlags = [
+      Boolean(options['fit-report']),
+      Boolean(options.slots),
+      Boolean(options.project || options.plan),
+    ].filter(Boolean).length;
+    if (sourceFlags > 1)
+      throw new Error('Choose one input source for patch: --fit-report, --slots, or --project/--plan.');
+
+    const fitOptions: DubFitOptions = {};
+    if (options['guard-ms'] !== undefined) {
+      const guardMs = Number(options['guard-ms']);
+      if (!Number.isFinite(guardMs) || guardMs < 0)
+        throw new Error('Expected a non-negative number for --guard-ms.');
+      fitOptions.guardGapUs = Math.round(guardMs * 1000);
+    }
+    if (options['target-lufs'] !== undefined) {
+      const targetLufs = Number(options['target-lufs']);
+      if (!Number.isFinite(targetLufs)) throw new Error('Expected a finite number for --target-lufs.');
+      fitOptions.targetLufs = targetLufs;
+    }
+
+    const patchOptions: TimelinePatchExportOptions = {};
+    if (options.lang) patchOptions.lang = options.lang;
+    if (options.fps !== undefined) {
+      const fps = Number(options.fps);
+      if (!Number.isFinite(fps) || fps <= 0) throw new Error('Expected a positive number for --fps.');
+      patchOptions.fps = fps;
+    }
+    if (options.channels !== undefined) {
+      const channels = Number(options.channels);
+      if (!Number.isInteger(channels) || channels < 1 || channels > 8)
+        throw new Error('Expected an integer 1..8 for --channels.');
+      patchOptions.channels = channels;
+    }
+    if (options['sample-rate'] !== undefined) {
+      const sampleRate = Number(options['sample-rate']);
+      if (!Number.isInteger(sampleRate) || sampleRate < 8000)
+        throw new Error('Expected a valid Hz integer for --sample-rate.');
+      patchOptions.sampleRate = sampleRate;
+    }
+    if (options['mute-original']) patchOptions.muteOriginalVoiceover = true;
+    if (options['duck-db'] !== undefined) {
+      const duckDb = Number(options['duck-db']);
+      if (!Number.isFinite(duckDb)) throw new Error('Expected a finite number for --duck-db.');
+      patchOptions.duckOriginalDb = duckDb;
+    }
+
+    let fitSource: DubFitPatchSource;
+    if (options['fit-report']) {
+      fitSource = read(resolve(options['fit-report'])) as DubFitPatchSource;
+    } else if (options.slots) {
+      const slotsPath = resolve(options.slots);
+      const raw = read(slotsPath) as
+        | DubFitSlotInput[]
+        | { slots?: DubFitSlotInput[]; timelineDurationUs?: number };
+      const list = Array.isArray(raw) ? raw : raw?.slots;
+      if (!Array.isArray(list) || !list.length)
+        throw new Error('Expected a non-empty slots array in --slots.');
+      if (!Array.isArray(raw) && typeof raw?.timelineDurationUs === 'number')
+        patchOptions.timelineDurationUs = raw.timelineDurationUs;
+      fitSource = planIsochronousDub(list, fitOptions);
+    } else {
+      const patchProjectPath = resolve(
+        options.project ?? (options.plan ? join(dirname(options.plan), 'project.json') : 'project.json'),
+      );
+      const patchRoot = dirname(patchProjectPath);
+      const project = parseProject(read(patchProjectPath));
+      const plan = options.plan ? (read(options.plan) as Plan) : await createPlan(project);
+      const slots = extractProjectSlots(project, plan, {
+        root: patchRoot,
+        ...(options.lang ? { lang: options.lang } : {}),
+      });
+      patchOptions.timelineDurationUs = project.revisedMaster.durationUs;
+      patchOptions.timelineName = `RevCut ${project.revisedMaster.version}`;
+      if (patchOptions.fps === undefined && project.revisedMaster.fps)
+        patchOptions.fps = project.revisedMaster.fps;
+      fitSource = planIsochronousDub(slots, fitOptions);
+    }
+
+    const patch = compileDubFitToTimelinePatch(fitSource, patchOptions);
+    const out = options.out;
+    if (out && out !== '-') write(out, json(patch));
+    return console.log(json(patch).trimEnd());
   }
   if (!options.plan && command !== 'plan' && command !== 'mcp')
     throw new Error('Pass --plan with a confirmed review');

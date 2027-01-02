@@ -19,9 +19,10 @@ describe('executable and MCP host boundaries', () => {
   const run = (...args: string[]) =>
     spawnSync(join(temp, 'revcut'), args, { encoding: 'utf8', cwd: temp });
   it('works behind a symlink and rejects typos', () => {
-    expect(run('--version').stdout.trim()).toBe('0.4.1');
+    expect(run('--version').stdout.trim()).toBe('0.5.0');
     expect(run('--help').stdout).toContain('export-manifest');
     expect(run('--help').stdout).toContain('revcut fit');
+    expect(run('--help').stdout).toContain('revcut patch');
     expect(run('apply', '--force').status).not.toBe(0);
     expect(run('plan', '--approved').status).not.toBe(0);
   });
@@ -93,6 +94,23 @@ describe('executable and MCP host boundaries', () => {
     expect(JSON.parse(readFileSync(join(temp, 'lesson/fitted-en/fit-report.json'), 'utf8')).mode).toBe(
       'apply',
     );
+    const patchFromReport = JSON.parse(
+      ok(
+        'patch',
+        '--fit-report',
+        'lesson/fitted-en/fit-report.json',
+        '--fps',
+        '24',
+        '--out',
+        'lesson/dub-en.timeline-patch.v1.json',
+      ),
+    );
+    expect(patchFromReport.schema).toBe('cutbridge.timeline-patch.v1');
+    expect(patchFromReport.operations[0].op).toBe('attach_dub_track');
+    expect(patchFromReport.operations[0].language).toBe('en');
+    expect(
+      JSON.parse(readFileSync(join(temp, 'lesson/dub-en.timeline-patch.v1.json'), 'utf8')).schema,
+    ).toBe('cutbridge.timeline-patch.v1');
   }, 60000);
   it('uses real stdio, rejects locked and revoked edits, and proposes without changing the plan', async () => {
     const client = new Client({ name: 'RevCut test', version: '1.0.0' });
@@ -105,6 +123,7 @@ describe('executable and MCP host boundaries', () => {
       await client.connect(transport);
       const listed = (await client.listTools()).tools;
       expect(listed.map((t) => t.name).sort()).toEqual([
+        'export_timeline_patch',
         'plan_isochronous_dub',
         'revcut_explain',
         'revcut_plan',
@@ -172,6 +191,38 @@ describe('executable and MCP host boundaries', () => {
         collisionsAfter: 0,
       });
       expect(fitCustomJson.items[2].action).toBe('needs_script_trim');
+      const patchRes = await client.callTool({
+        name: 'export_timeline_patch',
+        arguments: {
+          fps: 24,
+          channels: 1,
+          sampleRate: 48_000,
+          duckOriginalDb: -12,
+          slots: [
+            { key: '1', lang: 'en', startUs: 0, endUs: 2_000_000, dubDurationUs: 1_800_000 },
+            { key: '2', lang: 'en', startUs: 2_150_000, endUs: 4_150_000, dubDurationUs: 2_360_000 },
+            {
+              key: '3',
+              lang: 'en',
+              startUs: 4_300_000,
+              endUs: 6_000_000,
+              dubDurationUs: 2_700_000,
+              text: 'This translated cue is far too long and requires copy trimming.',
+            },
+          ],
+        },
+      });
+      expect(patchRes.isError).not.toBe(true);
+      const patchJson = JSON.parse(
+        (patchRes.content as { type: string; text: string }[])[0]!.text,
+      );
+      expect(patchJson.schema).toBe('cutbridge.timeline-patch.v1');
+      expect(patchJson.operations).toHaveLength(1);
+      expect(patchJson.operations[0].op).toBe('attach_dub_track');
+      expect(patchJson.operations[0].language).toBe('en');
+      expect(patchJson.operations[0].segments).toHaveLength(2);
+      expect(patchJson.operations[0].metadata.needsScriptTrim).toHaveLength(1);
+      expect(patchJson.operations[0].metadata.needsScriptTrim[0].action).toBe('needs_script_trim');
       expect(await query()).toEqual(old);
     } finally {
       await client.close();

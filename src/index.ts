@@ -53,3 +53,23 @@ export {
   type ResolvedDubFitOptions,
   type TrimAdvice,
 } from './core/dub-fit.js';
+export {
+  compileDubFitToTimelinePatch,
+  formatTimecodeFromFrames,
+  formatTimecodeFromUs,
+  normalizeRationalFps,
+  REVCUT_VERSION,
+  TIMELINE_PATCH_SCHEMA,
+  usToFrame,
+  validateExportedTimelinePatch,
+  type CutBridgeAttachDubTrackOp,
+  type CutBridgeDubSegmentSpec,
+  type CutBridgeTimelinePatchV1,
+  type DubFitPatchItemInput,
+  type DubFitPatchSource,
+  type DubFitPatchTrackInput,
+  type FittedDubSlotMetadata,
+  type NeedsScriptTrimMarker,
+  type RationalFps,
+  type TimelinePatchExportOptions,
+} from './core/timeline-patch-export.js';

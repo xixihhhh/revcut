@@ -1,6 +1,10 @@
 import audio from './dub-audio.json' with { type: 'json' };
 import fitData from './dub-fit-demo.json' with { type: 'json' };
 import { planIsochronousDub, type DubFitItem, type DubFitSlotInput } from '../src/core/dub-fit-core.js';
+import {
+  compileDubFitToTimelinePatch,
+  type DubFitPatchSource,
+} from '../src/core/timeline-patch-export.js';
 import { review, tryExport, voices, type Bed, type Voice } from './dub-trial.js';
 import { icon } from './icons.js';
 
@@ -42,6 +46,68 @@ function fitPlanFor(lang: FitLang) {
     guardGapUs: fitData.guardGapUs,
     targetLufs: fitData.targetLufs,
   });
+}
+
+function buildFitTimelinePatch(lang: FitLang) {
+  const langData = fitData.languages[lang];
+  const plan = fitPlanFor(lang);
+  const patchSource: DubFitPatchSource = {
+    schema: 'revcut.dub-fit.v1',
+    mode: fitApplied ? 'apply' : 'plan',
+    options: plan.options,
+    summary: plan.summary,
+    tracks: [
+      {
+        lang,
+        stemWav: `dub-fit/fit-${lang}-${fitApplied ? 'fitted' : 'raw'}.wav`,
+        durationUs: fitData.timelineDurationUs,
+        sampleRate: 48_000,
+      },
+    ],
+    items: plan.items.map((item, idx) => {
+      const loud = langData.loudness[idx];
+      return {
+        ...item,
+        rendered: fitApplied && item.status !== 'red',
+        ...(fitApplied && item.status !== 'red'
+          ? { outputWav: `dub-fit/cues/${lang}/${item.key}.wav` }
+          : {}),
+        ...(loud
+          ? {
+              loudness: {
+                targetLufs: plan.options.targetLufs,
+                measuredLufs: loud.measuredLufs,
+                measuredTruePeakDb: loud.measuredTruePeakDb,
+                clippedSamples: loud.clippedSamples,
+              },
+            }
+          : {}),
+      };
+    }),
+  };
+  return compileDubFitToTimelinePatch(patchSource, {
+    lang,
+    fps: 24,
+    channels: 1,
+    sampleRate: 48_000,
+    timelineDurationUs: fitData.timelineDurationUs,
+    timelineName: `RevCut Isochronous Dub Fit (${langData.label})`,
+    duckOriginalDb: -12,
+  });
+}
+
+function downloadJsonFile(filename: string, payload: unknown) {
+  const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {
+    type: 'application/json;charset=utf-8',
+  });
+  const href = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = href;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1500);
 }
 
 function fitPercent(us: number) {
@@ -262,6 +328,15 @@ function renderFitPanel() {
     card.onclick = () => playFitCue(item, activeDurationUs);
     cards.append(card);
   });
+
+  // Render live CutBridge Timeline Patch v1 interop preview
+  const patch = buildFitTimelinePatch(fitLang);
+  const op = patch.operations[0]!;
+  el('fit-patch-summary').textContent = t(
+    `${op.segments?.length ?? 0} fitted slots attached · ${op.channels}ch ${op.channelLayout} @ ${Math.round(op.sampleRate / 1000)} kHz · ${op.metadata.needsScriptTrim.length} red needs_script_trim`,
+    `已挂载 ${op.segments?.length ?? 0} 条绿/黄拟合槽位 · ${op.channels}ch ${op.channelLayout} @ ${Math.round(op.sampleRate / 1000)} kHz · ${op.metadata.needsScriptTrim.length} 条红牌待修`,
+  );
+  el('fit-patch-preview').textContent = JSON.stringify(patch, null, 2);
 
   fitPosition();
 }
@@ -650,6 +725,15 @@ button('fit-reset').onclick = () => {
   fitApplied = false;
   renderFitPanel();
   loadFitAudio(0, wasPlaying);
+};
+button('fit-export-patch').onclick = () => {
+  const patch = buildFitTimelinePatch(fitLang);
+  const filename = `revcut-dub-fit-${fitLang}.timeline-patch.v1.json`;
+  downloadJsonFile(filename, patch);
+  el('fit-status').textContent = t(
+    `Downloaded ${filename} (${patch.metadata.totalAttachedSegments} fitted slots attached, ${patch.metadata.totalNeedsScriptTrim} red needs_script_trim). Ready for cutbridge patch or CutStudio.`,
+    `已本地导出 ${filename}（挂载 ${patch.metadata.totalAttachedSegments} 条绿/黄拟合槽位，标记 ${patch.metadata.totalNeedsScriptTrim} 条红牌待修），可直接喂给 cutbridge patch 或 CutStudio 合轨。`,
+  );
 };
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon!);

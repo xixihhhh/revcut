@@ -356,6 +356,18 @@ try {
         return audio && !audio.paused && audio.currentTime > 0.05 && Math.abs(audio.duration - 10) < 0.25;
       });
       await page.click('#fit-play');
+      if (fitLang === 'en') {
+        const previewText = await page.locator('#fit-patch-preview').textContent();
+        assert.ok(previewText && previewText.includes('cutbridge.timeline-patch.v1'));
+        const exported = JSON.parse(
+          await save(page, '#fit-export-patch', 'revcut-dub-fit-en.timeline-patch.v1.json'),
+        );
+        assert.equal(exported.schema, 'cutbridge.timeline-patch.v1');
+        assert.equal(exported.operations[0].op, 'attach_dub_track');
+        assert.equal(exported.operations[0].language, 'en');
+        assert.equal(exported.operations[0].segments.length, 3);
+        assert.equal(exported.operations[0].metadata.needsScriptTrim.length, 1);
+      }
       await page.click('#fit-reset');
       assert.equal(await page.locator('#fit-collisions').textContent(), '2');
     }

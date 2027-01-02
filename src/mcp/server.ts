@@ -7,10 +7,14 @@ import {
   type DubFitOptions,
   type DubFitSlotInput,
 } from '../core/dub-fit.js';
+import {
+  compileDubFitToTimelinePatch,
+  type TimelinePatchExportOptions,
+} from '../core/timeline-patch-export.js';
 import type { Plan } from '../spec/types.js';
 
 export async function serve(plan: Plan) {
-  const server = new McpServer({ name: 'revcut', version: '0.4.1' });
+  const server = new McpServer({ name: 'revcut', version: '0.5.0' });
   const baseAnnotations = {
     readOnlyHint: true,
     destructiveHint: false,
@@ -130,6 +134,87 @@ export async function serve(plan: Plan) {
           }))
         : extractSlotsFromPlan(plan, input.lang);
       return result(planIsochronousDub(slots, fitOptions));
+    },
+  );
+  server.registerTool(
+    'export_timeline_patch',
+    {
+      description:
+        'Compile RevCut Isochronous Dub Fit results (green/amber fitted tracks, exact slot timecodes, channel metadata, and red needs_script_trim review markers) into a deterministic cutbridge.timeline-patch.v1 JSON document containing attach_dub_track operations for CutBridge or CutStudio. Read-only.',
+      annotations: {
+        title: 'Export CutBridge Timeline Patch v1',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: z.strictObject({
+        lang: z.string().min(2).optional(),
+        fps: z.number().positive().max(240).optional(),
+        channels: z.number().int().min(1).max(8).optional(),
+        sampleRate: z.number().int().min(8000).max(192000).optional(),
+        muteOriginalVoiceover: z.boolean().optional(),
+        duckOriginalDb: z.number().min(-60).max(0).optional(),
+        timelineName: z.string().min(1).max(200).optional(),
+        timelineDurationUs: z.number().int().positive().optional(),
+        guardGapMs: z.number().min(0).max(2000).optional(),
+        greenMaxRatio: z.number().min(1).max(1.2).optional(),
+        amberMaxRatio: z.number().min(1.05).max(1.5).optional(),
+        targetLufs: z.number().min(-36).max(-6).optional(),
+        slots: z
+          .array(
+            z.strictObject({
+              key: z.string().min(1),
+              lang: z.string().min(2),
+              startUs: z.number().int().min(0),
+              endUs: z.number().int().min(1),
+              nextStartUs: z.number().int().min(0).optional(),
+              dubDurationUs: z.number().int().min(1).optional(),
+              wavPath: z.string().max(500).optional(),
+              text: z.string().max(2000).optional(),
+              sourceText: z.string().max(2000).optional(),
+            }),
+          )
+          .min(1)
+          .max(500)
+          .optional(),
+      }),
+    },
+    async (input) => {
+      const fitOptions: DubFitOptions = {};
+      if (input.guardGapMs !== undefined) fitOptions.guardGapUs = Math.round(input.guardGapMs * 1000);
+      if (input.greenMaxRatio !== undefined) fitOptions.greenMaxRatio = input.greenMaxRatio;
+      if (input.amberMaxRatio !== undefined) fitOptions.amberMaxRatio = input.amberMaxRatio;
+      if (input.targetLufs !== undefined) fitOptions.targetLufs = input.targetLufs;
+      const slots: DubFitSlotInput[] = input.slots
+        ? input.slots.map((s) => ({
+            key: s.key,
+            lang: s.lang,
+            startUs: s.startUs,
+            endUs: s.endUs,
+            ...(s.nextStartUs !== undefined ? { nextStartUs: s.nextStartUs } : {}),
+            ...(s.dubDurationUs !== undefined ? { dubDurationUs: s.dubDurationUs } : {}),
+            ...(s.wavPath !== undefined ? { wavPath: s.wavPath } : {}),
+            ...(s.text !== undefined ? { text: s.text } : {}),
+            ...(s.sourceText !== undefined ? { sourceText: s.sourceText } : {}),
+          }))
+        : extractSlotsFromPlan(plan, input.lang);
+      const fitPlan = planIsochronousDub(slots, fitOptions);
+      const patchOptions: TimelinePatchExportOptions = {
+        ...(input.lang ? { lang: input.lang } : {}),
+        ...(input.fps !== undefined ? { fps: input.fps } : {}),
+        ...(input.channels !== undefined ? { channels: input.channels } : {}),
+        ...(input.sampleRate !== undefined ? { sampleRate: input.sampleRate } : {}),
+        ...(input.muteOriginalVoiceover !== undefined
+          ? { muteOriginalVoiceover: input.muteOriginalVoiceover }
+          : {}),
+        ...(input.duckOriginalDb !== undefined ? { duckOriginalDb: input.duckOriginalDb } : {}),
+        ...(input.timelineName !== undefined ? { timelineName: input.timelineName } : {}),
+        ...(input.timelineDurationUs !== undefined
+          ? { timelineDurationUs: input.timelineDurationUs }
+          : {}),
+      };
+      return result(compileDubFitToTimelinePatch(fitPlan, patchOptions));
     },
   );
   await server.connect(new StdioServerTransport());

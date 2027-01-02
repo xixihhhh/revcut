@@ -4,7 +4,7 @@
 
 **[零安装体验多语配音审听与 Isochronous Dub Fit 槽位拟合](https://xixihhhh.github.io/revcut/dub-review-demo.html?lang=zh)** · 试听英、日、中三语 M&E 闪避，并切换中→英/日/西语超长台词体验无变调 `atempo` 拟合与撞轨归零。
 
-[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.4.0](https://github.com/xixihhhh/revcut/releases/tag/v0.4.0) · [协议](src/spec/README.md)
+[在线试听与离线审阅](https://xixihhhh.github.io/revcut/?lang=zh) · [下载完整课程](https://xixihhhh.github.io/revcut/course.zip) · [English](README.md) · [v0.5.0](https://github.com/xixihhhh/revcut/releases/tag/v0.5.0) · [协议](src/spec/README.md)
 
 [![RevCut 实际录屏，试听、复核并导出改版计划](docs/assets/demo.gif)](https://xixihhhh.github.io/revcut/?lang=zh)
 
@@ -12,17 +12,20 @@
 
 要重制试听音频，请先安装支持 libopus 的 FFmpeg 和 ffprobe，再依次运行 `npm ci`、`npm run demo:audio`、`npm run build:web`。[制作脚本](scripts/dub-review-audio.mjs)从零合成音效，渲染和校验两套混音，从 48 kHz PCM 每 20 毫秒提取波峰。网页播放压缩后的 Ogg Opus 文件，常规构建直接使用仓库里的样例。
 
-## v0.4 多语配音时长自适应拟合与混音交付
+## v0.5 多语配音时长自适应拟合、标准 Timeline Patch v1 导出与混音交付
 
 ```sh
 revcut fit --project project.json --report fit-plan.json
 revcut fit --project project.json --apply --out fitted --me-track me.wav
+revcut patch --fit-report fitted/fit-report.json --fps 24 --out dub.timeline-patch.v1.json
 revcut apply --plan confirmed.json --me-track me.wav --out delivery
 revcut verify --plan confirmed.json --out delivery --me-track me.wav
 revcut export-nle --plan confirmed.json --delivery delivery --to fcpxml --out Edit.fcpxmld --lang zh
 revcut export-nle --plan confirmed.json --delivery delivery --to otio --out Edit.otio
 revcut export-nle --plan confirmed.json --delivery delivery --to manifest --out handoff
 ```
+
+- **一键导出标准 `CutBridge Timeline Patch v1`（`revcut patch`）**　将 RevCut 完成的 Isochronous Dub Fit（绿/黄拟合音轨、精确槽位时间码与帧区间、48 kHz 声道元数据及红牌 `needs_script_trim` 待修标记）确定性编译为标准 `cutbridge.timeline-patch.v1` JSON（含 `attach_dub_track` 原子操作），可直接喂给 `cutbridge patch` 或 `cutstudio` 无缝合轨；也可在[在线槽位拟合页](https://xixihhhh.github.io/revcut/dub-review-demo.html?lang=zh#dub-fit)一键本地预览和下载。
 
 - **时长自适应拟合（`revcut fit`）**　对比每条译文配音（实测 WAV 或按语速估测时长）与原语言说话槽位，精确计算伸缩比 `ratio = dubDuration / slotDuration` 与是否侵入下一句缓冲间距（默认 `120 ms`）。严格分三级：**绿（`≤1.05x`）**保持原速或仅微调；**黄（`1.05x–1.25x`）**通过链式无变调 FFmpeg `atempo`（严格约束在 `0.85x–1.25x`）自动平滑拟合进原槽位并消除撞轨；**红（`>1.25x` 或严重撞轨）**明确标记 `needs_script_trim` 并给出建议删减字数/词数与目标秒数，**绝不粗暴加速成花栗鼠音**。加上 `--apply --out fitted` 即可实跑无变调 `atempo`、精准补齐静音与两遍 **`-16 LUFS`** 响度统一，输出可直接混入 M&E 轨道的 48 kHz 对齐 WAV 和 `fit-report.json`（也支持 `--slots slots.json` 独立台词表）。
 
@@ -64,13 +67,13 @@ revcut export-srt --plan confirmed.json --lang en --out revised.en.srt
 准备 Node.js 22.14 或更高版本，并让命令行能够找到 FFmpeg 和 ffprobe。以下命令从指定版本的发布包创建示例目录。
 
 ```sh
-npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz revcut demo
+npx -y --package https://github.com/xixihhhh/revcut/releases/download/v0.5.0/revcut-0.5.0.tgz revcut demo
 ```
 
-长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
+长期使用可以安装[发布包](https://github.com/xixihhhh/revcut/releases/download/v0.5.0/revcut-0.5.0.tgz)，或使用单独维护的 [Homebrew tap](https://github.com/xixihhhh/homebrew-tap)。
 
 ```sh
-npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.4.0/revcut-0.4.0.tgz
+npm install --global https://github.com/xixihhhh/revcut/releases/download/v0.5.0/revcut-0.5.0.tgz
 revcut --version
 ```
 
@@ -125,7 +128,7 @@ revcut plan --project project.json --out review.json
 }
 ```
 
-`revcut_plan` 返回计划，`revcut_explain` 解释某条录音的判断依据，`revcut_propose_shorter` 只接收未锁定时长冲突的短译建议，`plan_isochronous_dub` 评估多语配音相对原说话槽位的伸缩比、缓冲撞轨、无变调 `atempo` 链及超长台词删减建议。加上 `--plan confirmed.json` 可查看已锁定的决议。服务不写文件、不审批、不合成，也不调用付费模型。详见 [Agent Skill](skills/revcut/SKILL.md) 和[安全说明](SECURITY.md)。
+`revcut_plan` 返回计划，`revcut_explain` 解释某条录音的判断依据，`revcut_propose_shorter` 只接收未锁定时长冲突的短译建议，`plan_isochronous_dub` 评估多语配音相对原说话槽位的伸缩比、缓冲撞轨、无变调 `atempo` 链及超长台词删减建议，`export_timeline_patch` 将拟合结果确定性编译为标准 `cutbridge.timeline-patch.v1` JSON（含 `attach_dub_track` 与红牌待修标记）。5 个只读工具全部带有完整 MCP 2026 布尔 annotations。加上 `--plan confirmed.json` 可查看已锁定的决议。服务不写文件、不审批、不合成，也不调用付费模型。详见 [Agent Skill](skills/revcut/SKILL.md) 和[安全说明](SECURITY.md)。
 
 ## 开发与验证
 
